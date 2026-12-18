@@ -52,8 +52,15 @@ html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-fa
 .standby .star{font-size:clamp(64px,16vmin,140px);line-height:1}
 .standby h1{font-family:'Andika',system-ui,sans-serif;font-size:clamp(32px,7vmin,72px);margin:0}
 .standby p{font-size:clamp(18px,3vmin,30px);color:var(--muted);margin:0;max-width:720px}
-.standby .s-foot{position:fixed;bottom:16px;right:16px;display:flex;gap:8px;opacity:.55}
+.standby .s-foot{position:fixed;bottom:16px;right:16px;display:flex;gap:8px;opacity:.55;z-index:5}
 .standby .s-foot:hover{opacity:1}
+.wdraw{position:fixed;inset:0;background:var(--card);display:flex}
+.wdraw canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.wpal{position:absolute;left:16px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:12px;z-index:3}
+.wsw{width:54px;height:54px;border-radius:50%;border:4px solid var(--line);padding:0;cursor:pointer}
+.wsw.on{border-color:var(--ink)}
+.wban{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:4;background:var(--gold-soft);border:2px solid var(--gold);color:var(--ink);font-family:'Andika',system-ui,sans-serif;font-size:18px;font-weight:700;padding:6px 16px;border-radius:999px;pointer-events:none;white-space:nowrap}
+.wclr{position:absolute;top:14px;right:16px;z-index:4;min-height:48px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;font-weight:600;cursor:pointer}
 dialog{border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink);max-width:600px;width:calc(100% - 32px);padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
 dialog::backdrop{background:rgba(15,19,26,.55)}
 dialog h3{margin:0 0 8px;font-size:21px}
@@ -83,11 +90,17 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   </div>
   <div id="live-msg" class="msg"></div>
   <div id="share-links" class="share-box" style="display:none">
-    <b>One-tap device setup links (open once on each device &amp; bookmark):</b>
+    <b>One-tap device links (open once &amp; bookmark / Add to Home Screen):</b>
     <div class="drow">
-      <button id="cp-phone" class="pill" type="button">Copy Phone Remote Link</button>
-      <button id="cp-ipad" class="pill" type="button">Copy Kid iPad Link</button>
-      <button id="cp-tv" class="pill" type="button">Copy Google TV 4K Link</button>
+      <button id="cp-phone" class="pill" type="button">Phone Remote</button>
+      <button id="cp-ipad" class="pill" type="button">Shared iPad (1 tablet)</button>
+      <button id="cp-tv" class="pill" type="button">Google TV 4K</button>
+    </div>
+    <b style="margin-top:4px">Or 1 tablet per child (auto Free Draw while waiting):</b>
+    <div class="drow">
+      <button id="cp-fg" class="pill" type="button">Oldest Tablet (FG)</button>
+      <button id="cp-k" class="pill" type="button">Middle Tablet (K)</button>
+      <button id="cp-y" class="pill" type="button">Youngest Tablet (3)</button>
     </div>
   </div>
 </dialog>
@@ -134,17 +147,24 @@ const SYNC_URL_KEY = 'hl2-drive-sync-url';
 const RTDB_URL_KEY = 'hl2-rtdb-url';
 const ROOM_KEY = 'hl2-room-code';
 const ROLE_KEY = 'hl2-device-role';
+const OWNER_KEY = 'hl2-kid-owner';
 const IDB_NAME = 'hl2-lessons-v1', IDB_STORE = 'lessons';
 
-// Auto-configure from query parameters (?role=tv&room=...&rtdb=...)
+// Auto-configure from query parameters (?role=tv&room=...&rtdb=...&for=fg)
 const QP = new URLSearchParams(location.search);
 if (QP.get('rtdb')) localStorage.setItem(RTDB_URL_KEY, QP.get('rtdb').trim().replace(/\/+$/, ''));
 if (QP.get('room')) localStorage.setItem(ROOM_KEY, QP.get('room').trim().replace(/[^a-zA-Z0-9_-]/g, ''));
 if (QP.get('role') && ['solo','parent','kid','tv'].includes(QP.get('role').toLowerCase())) {
   localStorage.setItem(ROLE_KEY, QP.get('role').toLowerCase());
 }
+if (QP.has('for')) {
+  const f = (QP.get('for')||'').toLowerCase();
+  if (['fg','k','y'].includes(f)) localStorage.setItem(OWNER_KEY, f);
+  else localStorage.removeItem(OWNER_KEY);
+}
 
 function getRole(){ const r = localStorage.getItem(ROLE_KEY); return ['solo','parent','kid','tv'].includes(r) ? r : 'solo'; }
+function getOwner(){ const f = localStorage.getItem(OWNER_KEY); return ['fg','k','y'].includes(f) ? f : ''; }
 function setRole(r){ localStorage.setItem(ROLE_KEY, r); render(); }
 function rtdbUrl(){ return (localStorage.getItem(RTDB_URL_KEY)||'').trim().replace(/\/+$/, ''); }
 function roomCode(){ return (localStorage.getItem(ROOM_KEY)||'').trim(); }
@@ -202,10 +222,13 @@ function stopStandby(){ if(standbyES){ try{standbyES.close()}catch(e){} standbyE
 function startStandbyFollow(role){
   stopStandby();
   if(!hasLive()) return;
+  const owner = role === 'kid' ? getOwner() : '';
   const url = rtdbUrl() + '/rooms/' + encodeURIComponent(roomCode()) + '/live.json';
   const jump = (d) => {
     if (d && d.track && TRACK_DIRS[d.track] && d.lesson) {
-      location.href = './apps/' + TRACK_DIRS[d.track] + '/index.html?role=' + role + '#l' + d.lesson + '-go';
+      if (owner && d.track !== owner) return; // Wait in Free Draw until this child's track is active
+      const forQS = owner ? '&for=' + owner : '';
+      location.href = './apps/' + TRACK_DIRS[d.track] + '/index.html?role=' + role + forQS + '#l' + d.lesson + '-go';
     }
   };
   fetch(url).then(r=>r.json()).then(jump).catch(()=>{});
@@ -217,13 +240,44 @@ function startStandbyFollow(role){
   } catch(e){}
 }
 
+function mountStandbyDraw(root, owner){
+  const label = owner==='fg'?'First Grade(ish)':owner==='k'?'Kindergarten(ish)':'Three(ish)';
+  root.innerHTML = `<div class="wdraw"><canvas id="wcv"></canvas><div class="wban">${label} · Free draw while you wait ✨</div><div class="wpal" id="wpal"></div><button class="wclr" id="wclr" type="button">Clear</button><div class="s-foot"><button class="pill" id="exit-standby" type="button">Switch Mode</button></div></div>`;
+  const cv = document.getElementById('wcv'), ctx = cv.getContext('2d');
+  const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#1F2430';
+  const cols = [ink,'#2F6FEB','#8E5BD9','#F28C28','#E76FB0','#2E9E5B'];
+  let col = ink, strokes = [], live = null, w = 0, h = 0;
+  const pal = document.getElementById('wpal');
+  cols.forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'wsw' + (c===col?' on':''); b.style.background = c; b.type = 'button';
+    b.onclick = () => { col = c; pal.querySelectorAll('.wsw').forEach(x=>x.classList.remove('on')); b.classList.add('on'); };
+    pal.append(b);
+  });
+  const redraw = () => { ctx.clearRect(0,0,w,h); ctx.lineCap='round'; ctx.lineJoin='round'; const lw=Math.max(8,Math.min(w,h)*0.018); for(const s of strokes){ ctx.strokeStyle=s.c; ctx.lineWidth=lw; ctx.beginPath(); s.p.forEach(([x,y],j)=>j?ctx.lineTo(x*w,y*h):ctx.moveTo(x*w,y*h)); if(s.p.length===1)ctx.lineTo(s.p[0][0]*w+0.5,s.p[0][1]*h); ctx.stroke(); } };
+  const size = () => { const r=cv.getBoundingClientRect(); if(!r.width)return; const dpr=window.devicePixelRatio||1; w=r.width; h=r.height; cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr); ctx.setTransform(dpr,0,0,dpr,0,0); redraw(); };
+  const pt = e => { const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)/w,(e.clientY-r.top)/h]; };
+  cv.addEventListener('pointerdown', e => { if(!e.isPrimary)return; e.preventDefault(); try{cv.setPointerCapture(e.pointerId)}catch(_){} live={c:col,p:[pt(e)]}; strokes.push(live); redraw(); });
+  cv.addEventListener('pointermove', e => { if(!live||!e.isPrimary)return; const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e]; for(const ev of evs)live.p.push(pt(ev)); redraw(); });
+  const end = () => { live=null; }; cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  document.getElementById('wclr').onclick = () => { strokes=[]; redraw(); };
+  document.getElementById('exit-standby').onclick = () => { localStorage.removeItem(OWNER_KEY); setRole('solo'); };
+  if ('ResizeObserver' in window) new ResizeObserver(size).observe(cv); else requestAnimationFrame(size);
+}
+
 async function render(){
   stopStandby();
   const role = getRole();
+  const owner = getOwner();
   const root = document.getElementById('root');
 
   // Standby screen for Kid iPad & Google TV 4K when Live Room is active
   if ((role === 'kid' || role === 'tv') && hasLive()) {
+    if (role === 'kid' && owner) {
+      mountStandbyDraw(root, owner);
+      startStandbyFollow(role);
+      return;
+    }
     root.innerHTML = `
       <div class="standby">
         <div class="star">${role === 'tv' ? '📺' : '⭐'}</div>
@@ -352,18 +406,21 @@ function openLiveDialog(){
   updateShareBox();
   liveDlg.showModal();
 }
-function buildDeviceUrl(role){
+function buildDeviceUrl(role, forKid){
   const base = location.origin + location.pathname;
-  return base + '?role=' + role + '&room=' + encodeURIComponent(roomCode()) + '&rtdb=' + encodeURIComponent(rtdbUrl());
+  return base + '?role=' + role + (forKid ? '&for=' + forKid : '') + '&room=' + encodeURIComponent(roomCode()) + '&rtdb=' + encodeURIComponent(rtdbUrl());
 }
-async function copyUrl(role, btn){
-  const u = buildDeviceUrl(role);
+async function copyUrl(role, btn, forKid){
+  const u = buildDeviceUrl(role, forKid);
   try { await navigator.clipboard.writeText(u); const old = btn.textContent; btn.textContent = 'Copied!'; setTimeout(()=>btn.textContent=old, 1500); }
   catch(e) { prompt('Copy this link:', u); }
 }
 document.getElementById('cp-phone').onclick = e => copyUrl('parent', e.currentTarget);
-document.getElementById('cp-ipad').onclick = e => copyUrl('kid', e.currentTarget);
+document.getElementById('cp-ipad').onclick = e => copyUrl('kid', e.currentTarget, 'all');
 document.getElementById('cp-tv').onclick = e => copyUrl('tv', e.currentTarget);
+document.getElementById('cp-fg').onclick = e => copyUrl('kid', e.currentTarget, 'fg');
+document.getElementById('cp-k').onclick = e => copyUrl('kid', e.currentTarget, 'k');
+document.getElementById('cp-y').onclick = e => copyUrl('kid', e.currentTarget, 'y');
 document.getElementById('close-live').onclick = () => liveDlg.close();
 liveDlg.addEventListener('click', e => { if(e.target === liveDlg) liveDlg.close(); });
 

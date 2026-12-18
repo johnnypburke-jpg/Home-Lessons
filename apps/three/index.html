@@ -230,6 +230,8 @@ body.role-tv .kid{pointer-events:none}
 body.role-tv .mini,body.role-tv .palette,body.role-tv .kbtn{display:none!important}
 .live-badge{position:fixed;bottom:10px;right:12px;z-index:20;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(30,36,48,.78);color:#F2F4F7;pointer-events:none;opacity:.7}
 .live-badge.ok{opacity:0;transition:opacity 1.5s ease 2s}
+.wait-draw{position:fixed;inset:0;background:var(--kid);z-index:30;display:flex;flex-direction:column}
+.wait-banner{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:4;background:var(--gold-soft);border:2px solid var(--gold);color:var(--ink);font-family:'Andika',system-ui,sans-serif;font-size:18px;font-weight:700;padding:6px 16px;border-radius:999px;pointer-events:none;white-space:nowrap}
 body.role-parent .kid{display:none!important}
 body.role-parent .strip{flex:1;margin-top:0;border-radius:20px;padding:14px 16px calc(16px + env(safe-area-inset-bottom,0px));justify-content:space-between;overflow:auto}
 body.role-parent .sbody{flex:1;gap:12px;padding:6px 0}
@@ -260,13 +262,19 @@ const SYNC_Q_KEY='hl2-sync-queue';
 const RTDB_URL_KEY='hl2-rtdb-url';
 const ROOM_KEY='hl2-room-code';
 const ROLE_KEY='hl2-device-role';
+const OWNER_KEY='hl2-kid-owner';
 const TRACK_DIRS={fg:'first-grade',k:'kindergarten',y:'three'};
 const CLIENT_ID='c-'+Math.random().toString(36).slice(2,9);
 
-// Parse URL query params for role / rtdb / room so shareable links auto-configure iPad & Google TV
+// Parse URL query params for role / rtdb / room / for so shareable links auto-configure iPad & Google TV
 const QP=new URLSearchParams(location.search);
 if(QP.get('rtdb')){try{localStorage.setItem(RTDB_URL_KEY,QP.get('rtdb').trim().replace(/\/+$/,''))}catch(e){}}
 if(QP.get('room')){try{localStorage.setItem(ROOM_KEY,QP.get('room').trim().replace(/[^a-zA-Z0-9_-]/g,''))}catch(e){}}
+if(QP.has('for')){
+  const f=(QP.get('for')||'').toLowerCase();
+  try{if(['fg','k','y'].includes(f))localStorage.setItem(OWNER_KEY,f);else localStorage.removeItem(OWNER_KEY)}catch(e){}
+}
+const KID_OWNER=(()=>{try{const f=localStorage.getItem(OWNER_KEY);return ['fg','k','y'].includes(f)?f:''}catch(e){return ''}})();
 const ROLE=(()=>{
   const r=(QP.get('role')||'').toLowerCase();
   if(['parent','kid','tv','solo'].includes(r)){try{localStorage.setItem(ROLE_KEY,r)}catch(e){}return r}
@@ -519,14 +527,50 @@ function pushStrokesThrottled(){
   strokeTimer=setTimeout(()=>{strokeTimer=null;pushLive()},120);
 }
 
+let waitBoardEl=null, waitStrokes=[];
+function showWaitDraw(){
+  if(waitBoardEl)return;
+  const ink=getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()||'#1F2430';
+  let col=ink, live=null, w=0, h=0;
+  const wrap=el('div',{class:'wait-draw'});
+  const box=el('div',{class:'padbox full'});
+  const cv=el('canvas',{class:'pad'});box.append(cv);
+  const ctx=cv.getContext('2d');
+  const redraw=()=>{ctx.clearRect(0,0,w,h);ctx.lineCap='round';ctx.lineJoin='round';const lw=Math.max(8,Math.min(w,h)*0.018);for(const s of waitStrokes){ctx.strokeStyle=s.c;ctx.lineWidth=lw;ctx.beginPath();s.p.forEach(([x,y],j)=>j?ctx.lineTo(x*w,y*h):ctx.moveTo(x*w,y*h));if(s.p.length===1)ctx.lineTo(s.p[0][0]*w+0.5,s.p[0][1]*h);ctx.stroke()}};
+  const size=()=>{const r=cv.getBoundingClientRect();if(!r.width)return;const dpr=window.devicePixelRatio||1;w=r.width;h=r.height;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);redraw()};
+  const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/w,(e.clientY-r.top)/h]};
+  cv.addEventListener('pointerdown',e=>{if(!e.isPrimary)return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}live={c:col,p:[pt(e)]};waitStrokes.push(live);redraw()});
+  cv.addEventListener('pointermove',e=>{if(!live||!e.isPrimary)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of evs)live.p.push(pt(ev));redraw()});
+  const end=()=>{live=null};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+  const cols=[ink,'#2F6FEB','#8E5BD9','#F28C28','#E76FB0','#2E9E5B'];
+  const pal=el('div',{class:'palette'},cols.map(c=>el('button',{class:'sw'+(c===col?' on':''),style:'background:'+c,'aria-label':'Colour',onclick:e=>{col=c;pal.querySelectorAll('.sw').forEach(x=>x.classList.remove('on'));e.currentTarget.classList.add('on')}})));
+  const clr=clearBtn(()=>{waitStrokes.length=0;redraw()});
+  const ban=el('div',{class:'wait-banner'},'Free draw while you wait ✨');
+  wrap.append(box,pal,clr,ban);
+  document.body.append(wrap);
+  waitBoardEl=wrap;
+  if('ResizeObserver' in window)new ResizeObserver(size).observe(cv);else requestAnimationFrame(size);
+}
+function hideWaitDraw(){if(waitBoardEl){waitBoardEl.remove();waitBoardEl=null}}
+
 function applyRemoteState(data){
   if(!isObj(data))return;
   liveState=data;
   if(data.by===CLIENT_ID)return;
 
+  // Per-child tablet mode: if this tablet belongs to a specific child and another child's track is active, show Free Draw
+  if(ROLE==='kid'&&KID_OWNER&&data.track&&data.track!==KID_OWNER){
+    showWaitDraw();
+    return;
+  }
+  if(ROLE==='kid'&&KID_OWNER&&data.track===KID_OWNER){
+    hideWaitDraw();
+  }
+
   // Auto-switch tracks on iPad & Google TV when parent switches tracks on Phone
   if((ROLE==='kid'||ROLE==='tv')&&data.track&&data.track!==D.kid&&TRACK_DIRS[data.track]){
-    location.href='../'+TRACK_DIRS[data.track]+'/index.html?role='+ROLE+'#l'+(data.lesson||1)+'-go';
+    const forQS=(ROLE==='kid'&&KID_OWNER)?'&for='+KID_OWNER:'';
+    location.href='../'+TRACK_DIRS[data.track]+'/index.html?role='+ROLE+forQS+'#l'+(data.lesson||1)+'-go';
     return;
   }
 
