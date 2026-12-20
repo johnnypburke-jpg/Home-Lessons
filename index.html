@@ -105,6 +105,18 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   </div>
 </dialog>
 
+<dialog id="date-dlg">
+  <h3>Guide Start Date (Lesson 1)</h3>
+  <p>Pick the Monday for Lesson 1. All 10 Mon–Thu lesson dates across every track recalculate automatically.</p>
+  <input id="start-date-in" class="inp" type="date">
+  <div class="drow">
+    <button class="pill qdate" data-d="2026-12-21" type="button">Mon Dec 21</button>
+    <button class="pill qdate" data-d="2026-12-28" type="button">Mon Dec 28</button>
+    <button class="pill qdate" data-d="2027-01-04" type="button">Mon Jan 4</button>
+    <button id="close-date" class="pill" type="button" style="margin-left:auto">Done</button>
+  </div>
+</dialog>
+
 <dialog id="dlg">
   <h3>Google Drive Sync &amp; Backups</h3>
   <p>Paste the Web App URL from your <code>Progress &amp; Checkpoint Tracker</code> Apps Script (see <code>drive-sync/SETUP.md</code>). Every saved mark syncs to your Sheet and backs up JSON to Drive automatically.</p>
@@ -148,7 +160,19 @@ const RTDB_URL_KEY = 'hl2-rtdb-url';
 const ROOM_KEY = 'hl2-room-code';
 const ROLE_KEY = 'hl2-device-role';
 const OWNER_KEY = 'hl2-kid-owner';
+const START_DATE_KEY = 'hl2-start-date';
+const DEFAULT_START_DATE = '2026-12-21';
 const IDB_NAME = 'hl2-lessons-v1', IDB_STORE = 'lessons';
+
+function getStartDate(){ return localStorage.getItem(START_DATE_KEY) || DEFAULT_START_DATE; }
+function lessonDateLabel(iso, num){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((iso||'').trim());
+  if(!m) return '';
+  const SD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], SM=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const i = Math.max(0,(num||1)-1), w = Math.floor(i/4), d = i%4;
+  const dt = new Date(+m[1], +m[2]-1, +m[3] + w*7 + d);
+  return SD[dt.getDay()] + ' ' + SM[dt.getMonth()] + ' ' + dt.getDate();
+}
 
 // Auto-configure from query parameters (?role=tv&room=...&rtdb=...&for=fg)
 const QP = new URLSearchParams(location.search);
@@ -310,6 +334,7 @@ async function render(){
           <p>Mon–Thu · 20 / 15 / 11 min · ${role==='parent'?'Phone Controller mode — pushes live to iPad &amp; TV':'Tap a track to resume'}</p>
         </div>
         <div class="top-actions">
+          <button id="date-pill" class="pill" type="button">📅 Start: ${lessonDateLabel(getStartDate(), 1)}</button>
           <button id="live-pill" class="pill ${liveOn?'ok':''}" type="button">${liveOn?'Live Room: '+roomCode():'Setup Live Room'}</button>
           <button id="sync-pill" class="pill ${driveOn?'ok':''}" type="button">${driveOn?'Drive Sync: On':'Drive Sync'}</button>
         </div>
@@ -323,6 +348,20 @@ async function render(){
       </div>
 
       <main class="grid" id="tracks"></main>
+
+      <section class="tcard" style="margin-top:16px;border-left:6px solid var(--accent)">
+        <div class="thead">
+          <div class="avatar">🃏</div>
+          <div>
+            <h2>Superkids Word Deck</h2>
+            <div class="meta">Units 3.1 – 6.2 · 83 blending words, 8 memory words &amp; 12 names (also woven into First Grade L4–L10)</div>
+          </div>
+        </div>
+        <div class="btns">
+          <a class="btn pri" href="./apps/superkids/index.html">Practice Cards<small>Tap-to-blend dots &amp; mastery</small></a>
+          <a class="btn sec" href="./apps/superkids/index.html#print">Print Cardstock<small>8-up, 9-up &amp; Avery</small></a>
+        </div>
+      </section>
 
       <details class="sci">
         <summary>
@@ -374,7 +413,7 @@ async function render(){
         </div>
       </div>
       <div class="stat">
-        <div>Up next: <b>Lesson ${nextN}</b></div>
+        <div>Up next: <b>Lesson ${nextN}</b> <span style="color:var(--muted);font-weight:500">(${lessonDateLabel(getStartDate(), nextN)})</span></div>
         <div style="color:var(--muted);font-size:14px;margin-top:2px">${nums.length?nums.length+' lesson'+(nums.length>1?'s':'')+' with saved data':'Opens with Dec 18 baseline loaded'}</div>
       </div>
       <div class="btns">
@@ -384,9 +423,28 @@ async function render(){
     tracksEl.append(card);
   }
 
+  document.getElementById('date-pill').onclick = openDateDialog;
   document.getElementById('live-pill').onclick = openLiveDialog;
   document.getElementById('sync-pill').onclick = openDriveDialog;
 }
+
+// Guide Start Date dialog
+const dateDlg = document.getElementById('date-dlg');
+const startDateIn = document.getElementById('start-date-in');
+function openDateDialog(){
+  startDateIn.value = getStartDate();
+  dateDlg.showModal();
+}
+startDateIn.onchange = () => {
+  if(startDateIn.value){ localStorage.setItem(START_DATE_KEY, startDateIn.value); render(); }
+};
+document.querySelectorAll('.qdate').forEach(b => b.onclick = () => {
+  localStorage.setItem(START_DATE_KEY, b.dataset.d);
+  startDateIn.value = b.dataset.d;
+  render();
+});
+document.getElementById('close-date').onclick = () => dateDlg.close();
+dateDlg.addEventListener('click', e => { if(e.target === dateDlg) dateDlg.close(); });
 
 // Live Room dialog
 const liveDlg = document.getElementById('live-dlg');

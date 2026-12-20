@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#FBF8F1">
+<link rel="manifest" href="../../manifest.json">
+<link rel="apple-touch-icon" href="../../icon.svg">
+<title>Superkids Word Deck &amp; Cardstock Flashcards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FBF8F1;--card:#FFFFFF;--ink:#1F2430;--muted:#5B6270;--line:#E5E1D6;
+  --accent:#2F6FEB;--gold:#E8B21A;--gold-soft:#FFF1BF;--lit:#FFC53D;
+  --strip:#1E2430;--strip-ink:#F2F4F7;--strip-muted:#B7BECB;--strip-btn:#323B4D;--mark:#4A5262;--ans:#FFD66B;
+  --blend:#2F6FEB;--blend-bg:#EEF4FF;
+  --mem:#B45309;--mem-bg:#FFF8E6;--mem-bd:#E7A220;
+  --name:#6D28D9;--name-bg:#F5F0FF;--name-bd:#8B5CF6;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#121418;--card:#1B1E24;--ink:#F1F2F4;--muted:#A6ADBA;--line:#2C313B;
+    --gold-soft:#3B3320;--strip:#0B0D11;--strip-btn:#262E3C;--mark:#3A4252;
+    --blend-bg:#192338;--mem-bg:#322610;--name-bg:#271D3D;
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.k{font-family:'Andika',system-ui,sans-serif}
+
+.wrap{max-width:960px;margin:0 auto;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(32px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.home-link,.pill{min-height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.pill.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.pill.gold{background:var(--gold-soft);border-color:var(--gold);color:#3D2F00}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 18px;margin-bottom:14px}
+.head-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.head-row h1{margin:0;font-size:24px;line-height:1.15}
+.sub{font-size:14px;color:var(--muted);margin-top:2px}
+.lbl{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:8px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{min-height:36px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:5px}
+.chip.on{background:var(--gold-soft);border-color:var(--gold);color:#3D2F00}
+.chip.b-on{background:var(--blend-bg);border-color:var(--blend);color:var(--blend)}
+.chip.m-on{background:var(--mem-bg);border-color:var(--mem-bd);color:var(--mem)}
+.chip.n-on{background:var(--name-bg);border-color:var(--name-bd);color:var(--name)}
+.chip small{opacity:.75;font-weight:500}
+
+/* Kid Board + Dark Parent Strip (matches Home-Lessons design rules) */
+.board{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:20px 18px 28px;text-align:center;position:relative;min-height:270px;display:flex;flex-direction:column;justify-content:space-between}
+.board.kind-blending{border-color:var(--blend);background:var(--blend-bg)}
+.board.kind-memory{border-color:var(--mem-bd);background:var(--mem-bg)}
+.board.kind-name{border-color:var(--name-bd);background:var(--name-bg)}
+.board-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.pdots{display:flex;gap:6px;flex-wrap:wrap;align-items:center;max-width:65%}
+.pd{width:13px;height:13px;border-radius:50%;border:2px solid var(--gold)}
+.pd.f{background:var(--gold)}
+.badge{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);color:var(--ink)}
+.word-stage{margin:16px 0;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px}
+.chunk-btn{background:transparent;border:3px solid transparent;border-radius:16px;padding:4px 10px 10px;display:flex;flex-direction:column;align-items:center;min-width:56px;transition:transform .1s,background .12s}
+.chunk-btn.lit{background:var(--card);border-color:var(--gold);transform:translateY(-4px)}
+.chunk-txt{font-family:'Andika',system-ui,sans-serif;font-size:clamp(56px,13vw,92px);font-weight:700;line-height:1.05;color:var(--ink)}
+.chunk-dot{width:16px;height:16px;border-radius:50%;margin-top:6px;background:rgba(47,111,235,.38)}
+.chunk-btn.lit .chunk-dot{background:var(--gold)}
+.word-plain{font-family:'Andika',system-ui,sans-serif;font-size:clamp(60px,14vw,96px);font-weight:700;line-height:1.1;color:var(--ink)}
+.board-cue{font-size:15px;color:var(--muted);font-weight:600}
+
+.strip{background:var(--strip);color:var(--strip-ink);border-radius:18px;margin-top:10px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.strip-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--strip-muted)}
+.strip-top b{color:#fff;font-size:15px}
+.strip-top .cnt{margin-left:auto}
+.sbtn-row{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
+.sbtn{min-height:58px;flex:1 1 88px;border-radius:14px;border:0;background:var(--strip-btn);color:var(--strip-ink);font-size:17px;font-weight:600;padding:0 12px}
+.sbtn.pri{background:var(--accent);color:#fff}
+.sbtn.mark{background:var(--mark);color:#E6E9EF}
+.sbtn.mark.sel{box-shadow:0 0 0 3px var(--gold) inset}
+.sbtn:disabled{opacity:.35}
+.mini-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.reset-link{background:none;border:0;color:var(--strip-muted);font-size:13px;text-decoration:underline;padding:4px 0;margin-left:auto}
+
+/* Print studio */
+.layout-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:10px;margin:12px 0}
+.lopt{text-align:left;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.lopt.on{border-color:var(--accent);background:var(--blend-bg)}
+.lopt b{display:block;font-size:15px}
+.lopt small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.tip-box{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px;color:var(--muted);margin:12px 0}
+.tip-box b{color:var(--ink)}
+.preview-sheet{display:grid;gap:8px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:14px}
+.prev-card{border-radius:10px;padding:16px 8px;min-height:105px;display:flex;flex-direction:column;justify-content:center;align-items:center;position:relative;background:#fff;color:#0F172A;text-align:center}
+.prev-meta{position:absolute;top:6px;left:8px;right:8px;display:flex;justify-content:space-between;font-size:11px;font-weight:700;text-transform:uppercase}
+.prev-word{font-family:'Andika',system-ui,sans-serif;font-weight:700;line-height:1.1}
+.prev-chunks{display:inline-flex;gap:4px}
+.prev-ch{display:inline-flex;flex-direction:column;align-items:center}
+.prev-dot{width:6px;height:6px;border-radius:50%;margin-top:3px}
+
+/* Print-only exact US Letter sheets */
+.print-only{display:none}
+@page{size:letter portrait;margin:0}
+@media print{
+  html,body{background:#fff!important;margin:0!important;padding:0!important;min-height:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .no-print{display:none!important}
+  .print-only{display:block!important}
+  .print-sheet{width:8.5in;height:11in;display:grid;align-content:start;justify-content:start;box-sizing:border-box;page-break-after:always;break-after:page;background:#fff}
+  .print-sheet:last-child{page-break-after:auto;break-after:auto}
+  .print-card{box-sizing:border-box;padding:.1in;break-inside:avoid;page-break-inside:avoid}
+  .print-card-inner{width:100%;height:100%;border-radius:10pt;box-sizing:border-box;padding:.14in .18in;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;background:#fff}
+  .print-card-meta{position:absolute;top:.1in;left:.14in;right:.14in;display:flex;justify-content:space-between;font-family:system-ui,sans-serif;font-size:8.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+  .print-card-word{font-family:'Andika',system-ui,sans-serif;font-weight:700;color:#0F172A;line-height:1.05;text-align:center}
+  .print-chunk-row{display:inline-flex;align-items:flex-start;gap:.08in}
+  .print-chunk{display:inline-flex;flex-direction:column;align-items:center}
+  .print-dot{width:.1in;height:.1in;border-radius:50%;margin-top:.06in}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const UNITS = [
+  { id:'u3-1', unit:'3.1', focus:'c, a, t, m, s', blending:['at','cat','mat','sat'], memory:['a'], names:['Tamika','Sal','Adam','Cass','Mya'] },
+  { id:'u3-2', unit:'3.2', focus:'o', blending:['tot','cot','mom','moss','toss'], memory:['to'], names:['Oliver'] },
+  { id:'u4-1', unit:'4.1', focus:'n', blending:['an','can','man','tan','on','not','ant'], memory:['no'], names:['Nina'] },
+  { id:'u4-2', unit:'4.2', focus:'g', blending:['gas','got','sag','tag'], memory:['go'], names:['Golly'] },
+  { id:'u5-1', unit:'5.1', focus:'i', blending:['in','inn','it','miss','mitt','sit','tin'], memory:['is'], names:['Izzy'] },
+  { id:'u5-2', unit:'5.2', focus:'d', blending:['add','dad','did','dig','dim','dog','dot','tad','mad','nod','odd','sad','and','sand'], memory:['I'], names:['Darshi'] },
+  { id:'u6-1', unit:'6.1', focus:'p', blending:['nip','pad','pan','pass','pat','pig','snip','pin','pit','pod','pop','pot','sap','snap','sip','tap','tip','top','gasp','pond','stop'], memory:['into'], names:['Patrick'] },
+  { id:'u6-2', unit:'6.2', focus:'l', blending:['doll','ill','pill','plan','lap','lid','lip','lit','log','loss','lot','mill','pal','spill','sill','class','flip','glass','lamp','list','lost'], memory:['do'], names:['Lily'] }
+];
+
+const LAYOUTS = [
+  { id:'grid-8', name:'8 per sheet (Standard Cardstock)', sub:'4" × 2.5" · Cut along dashed lines · 8.5" × 11"', per:8, cols:2, rows:4, w:4.0, h:2.5, mt:0.5, ml:0.25, perf:false, pt:54 },
+  { id:'grid-9', name:'9 per sheet (Compact Cardstock)', sub:'2.6" × 3.3" · Fewest sheets · Dashed cut lines', per:9, cols:3, rows:3, w:2.6, h:3.3, mt:0.55, ml:0.35, perf:false, pt:46 },
+  { id:'avery-5388', name:'Avery 5388 (3" × 5" Index Cards)', sub:'3 per sheet · Pre-perforated · Zero cutting', per:3, cols:1, rows:3, w:5.0, h:3.0, mt:1.0, ml:1.75, perf:true, pt:68 },
+  { id:'avery-5371', name:'Avery 5371 / 8371 (2" × 3.5")', sub:'10 per sheet · Pre-perforated · Zero cutting', per:10, cols:2, rows:5, w:3.5, h:2.0, mt:0.5, ml:0.75, perf:true, pt:40 }
+];
+
+const KIND_META = {
+  blending: { label:'Sound It Out (Blending)', short:'Blending', color:'#1D4ED8', border:'#2F6FEB' },
+  memory:   { label:'Memory Word', short:'Memory', color:'#B45309', border:'#E7A220' },
+  name:     { label:'Superkids Name', short:'Name', color:'#6D28D9', border:'#8B5CF6' }
+};
+
+const STORE_KEY = 'hl2-superkids-mastery-v1';
+function loadMastery(){
+  try{ const p = JSON.parse(localStorage.getItem(STORE_KEY)||'{}'); return { got:new Set(p.got||[]), notYet:new Set(p.notYet||[]) }; }
+  catch(_){ return { got:new Set(), notYet:new Set() }; }
+}
+function saveMastery(m){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify({ got:[...m.got], notYet:[...m.notYet] })); }catch(_){}
+}
+
+let actx = null;
+function chime(freq=540){
+  try{
+    if(!actx){ const C=window.AudioContext||window.webkitAudioContext; if(C) actx=new C(); }
+    if(!actx) return;
+    if(actx.state==='suspended') actx.resume().catch(()=>{});
+    const t=actx.currentTime, o=actx.createOscillator(), g=actx.createGain();
+    o.type='sine'; o.frequency.setValueAtTime(freq,t);
+    g.gain.setValueAtTime(0.11,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.09);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+0.09);
+  }catch(_){}
+}
+
+function splitChunks(w){
+  const out=[];
+  for(let i=0;i<w.length;){
+    if(i+1<w.length && w[i].toLowerCase()===w[i+1].toLowerCase()){ out.push(w.slice(i,i+2)); i+=2; }
+    else { out.push(w[i]); i+=1; }
+  }
+  return out;
+}
+
+const S = {
+  tab: location.hash === '#print' ? 'print' : 'practice',
+  units: [], // empty = all
+  kinds: ['blending','memory'],
+  onlyNotYet: false,
+  shuffled: false,
+  order: [],
+  idx: 0,
+  dots: true,
+  lit: new Set(),
+  done: false,
+  sessionGot: 0,
+  mastery: loadMastery(),
+  layout: 'grid-8',
+  pColor: true,
+  pUnit: true,
+  pDots: true
+};
+
+function buildBaseDeck(){
+  const uSet = new Set(S.units), kSet = new Set(S.kinds), list = [];
+  for(const u of UNITS){
+    if(uSet.size && !uSet.has(u.id)) continue;
+    if(kSet.has('blending')) u.blending.forEach(w => list.push({ id:u.id+'-b-'+w, word:w, kind:'blending', unit:u.unit }));
+    if(kSet.has('memory')) u.memory.forEach(w => list.push({ id:u.id+'-m-'+w, word:w, kind:'memory', unit:u.unit }));
+    if(kSet.has('name')) u.names.forEach(w => list.push({ id:u.id+'-n-'+w, word:w, kind:'name', unit:u.unit }));
+  }
+  return list;
+}
+
+function rebuildPracticeOrder(reshuffle=false){
+  let list = buildBaseDeck();
+  if(S.onlyNotYet) list = list.filter(c => S.mastery.notYet.has(c.id));
+  if(S.shuffled || reshuffle){
+    list = [...list];
+    for(let i=list.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [list[i],list[j]]=[list[j],list[i]]; }
+  }
+  S.order = list;
+  S.idx = 0;
+  S.lit = new Set();
+  S.done = false;
+  S.sessionGot = 0;
+}
+
+function paginate(arr, n){
+  const pages=[];
+  for(let i=0;i<arr.length;i+=n) pages.push(arr.slice(i,i+n));
+  return pages;
+}
+
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function renderPrintSheets(deck, lay){
+  const pages = paginate(deck, lay.per);
+  return pages.map(pg => `
+    <div class="print-sheet" style="padding-top:${lay.mt}in;padding-left:${lay.ml}in;grid-template-columns:repeat(${lay.cols},${lay.w}in);grid-template-rows:repeat(${lay.rows},${lay.h}in)">
+      ${pg.map(c => {
+        const m = KIND_META[c.kind];
+        const innerBd = S.pColor ? `2.5pt solid ${m.border}` : (lay.perf ? 'none' : '1.5pt solid #CBD5E1');
+        const outerBd = lay.perf ? 'none' : '1pt dashed #94A3B8';
+        const wordHtml = (c.kind==='blending' && S.pDots)
+          ? `<span class="print-chunk-row">${splitChunks(c.word).map(ch => `<span class="print-chunk"><span>${esc(ch)}</span><span class="print-dot" style="background:${S.pColor?m.border:'#475569'}"></span></span>`).join('')}</span>`
+          : esc(c.word);
+        return `
+          <div class="print-card" style="width:${lay.w}in;height:${lay.h}in;border:${outerBd}">
+            <div class="print-card-inner" style="border:${innerBd}">
+              ${S.pUnit ? `<div class="print-card-meta" style="color:${S.pColor?m.color:'#64748B'}"><span>${m.short}</span><span>Unit ${c.unit}</span></div>` : ''}
+              <div class="print-card-word" style="font-size:${lay.pt}pt">${wordHtml}</div>
+            </div>
+          </div>`;
+      }).join('')}
+    </div>`).join('');
+}
+
+function render(){
+  const base = buildBaseDeck();
+  const gotInBase = base.filter(c => S.mastery.got.has(c.id)).length;
+  const notYetInBase = base.filter(c => S.mastery.notYet.has(c.id)).length;
+  const lay = LAYOUTS.find(l => l.id === S.layout) || LAYOUTS[0];
+  const pages = paginate(base, lay.per);
+  const cur = S.order[S.idx];
+
+  let mainHtml = '';
+  if(S.tab === 'practice'){
+    const dotsCount = Math.min(S.order.length, 20);
+    const dotStep = S.order.length > 20 ? S.order.length / 20 : 1;
+    let boardHtml = '';
+    if(!S.order.length){
+      boardHtml = `<div class="board"><div style="margin:auto"><h2 style="margin:0 0 8px">No cards match this filter</h2>${S.onlyNotYet?'<button id="show-all" class="pill on" type="button">Show all selected cards</button>':''}</div></div>`;
+    } else if(S.done){
+      boardHtml = `
+        <div class="board">
+          <div style="margin:auto">
+            <div style="font-size:52px;line-height:1;margin-bottom:8px">⭐</div>
+            <h2 class="k" style="margin:0 0 6px;font-size:30px">Nice work!</h2>
+            <p style="margin:0 0 16px;color:var(--muted);font-weight:600">Got it on ${S.sessionGot} of ${S.order.length} words</p>
+            <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+              <button id="again-btn" class="pill on" type="button">Practice Again</button>
+              ${notYetInBase?`<button id="rev-missed" class="pill gold" type="button">Review Not Yet (${notYetInBase})</button>`:''}
+            </div>
+          </div>
+        </div>`;
+    } else {
+      const m = KIND_META[cur.kind];
+      const chunks = cur.kind==='blending' ? splitChunks(cur.word) : [];
+      const curState = S.mastery.got.has(cur.id) ? 'got' : S.mastery.notYet.has(cur.id) ? 'notyet' : '';
+      const wordHtml = (cur.kind==='blending' && S.dots)
+        ? chunks.map((ch,i) => `<button class="chunk-btn ${S.lit.has(i)?'lit':''}" data-ch="${i}" type="button"><span class="chunk-txt">${esc(ch)}</span><span class="chunk-dot"></span></button>`).join('')
+        : `<div class="word-plain">${esc(cur.word)}</div>`;
+      boardHtml = `
+        <div class="board kind-${cur.kind}">
+          <div class="board-top">
+            <div class="pdots">${Array.from({length:dotsCount}, (_,i) => `<span class="pd ${(i*dotStep) < S.idx ? 'f' : ''}"></span>`).join('')}</div>
+            <span class="badge">${m.label} · Unit ${cur.unit}</span>
+          </div>
+          <div class="word-stage">${wordHtml}</div>
+          <div class="board-cue">${cur.kind==='blending'?(S.dots?'Tap each dot to say the sound, then blend it fast.':'Sound it out and blend the sounds together.'):(cur.kind==='memory'?'Memory word — practice knowing it by sight.':'Superkids character name.')}</div>
+        </div>
+        <div class="strip">
+          <div class="strip-top">
+            <b>Parent Strip</b>
+            <span>· Tap mark to advance</span>
+            <span class="cnt">Card ${S.idx+1} of ${S.order.length}</span>
+          </div>
+          <div class="sbtn-row">
+            <button id="prev-btn" class="sbtn" type="button" style="flex:0 0 64px" ${S.idx===0?'disabled':''}>←</button>
+            <button id="notyet-btn" class="sbtn mark ${curState==='notyet'?'sel':''}" type="button">Not yet</button>
+            <button id="got-btn" class="sbtn mark ${curState==='got'?'sel':''}" type="button">Got it</button>
+            <button id="next-btn" class="sbtn pri" type="button" style="flex:0 0 64px" ${S.idx>=S.order.length-1?'disabled':''}>→</button>
+          </div>
+          ${(S.mastery.got.size || S.mastery.notYet.size) ? `<div style="display:flex"><button id="reset-m" class="reset-link" type="button">Reset saved marks</button></div>` : ''}
+        </div>`;
+    }
+
+    mainHtml = `
+      <div class="card">
+        <div class="mini-bar">
+          <button id="shuf-btn" class="chip ${S.shuffled?'on':''}" type="button">🔀 Shuffle</button>
+          <button id="dots-btn" class="chip ${S.dots?'on':''}" type="button">Blend Dots: ${S.dots?'On':'Off'}</button>
+          ${notYetInBase?`<button id="ny-btn" class="chip ${S.onlyNotYet?'on':''}" type="button">Not Yet Only (${notYetInBase})</button>`:''}
+        </div>
+        ${boardHtml}
+      </div>`;
+  } else {
+    const firstPage = pages[0] || [];
+    mainHtml = `
+      <div class="card">
+        <div class="head-row">
+          <div>
+            <h2 style="margin:0;font-size:21px">Print Cardstock Flashcards</h2>
+            <div class="sub">${base.length} cards → <b>${pages.length} ${pages.length===1?'sheet':'sheets'}</b> of 8.5" × 11" cardstock</div>
+          </div>
+          <button id="do-print" class="pill on" type="button" ${base.length?'':'disabled'}>🖨️ Print / Save as PDF</button>
+        </div>
+        <div class="layout-grid">
+          ${LAYOUTS.map(l => `<button class="lopt ${l.id===S.layout?'on':''}" data-lay="${l.id}" type="button"><b>${l.name}</b><small>${l.sub}</small></button>`).join('')}
+        </div>
+        <div class="chips">
+          <button id="p-color" class="chip ${S.pColor?'on':''}" type="button">${S.pColor?'Color-Coded Borders':'Black & White (Ink-Saver)'}</button>
+          <button id="p-unit" class="chip ${S.pUnit?'on':''}" type="button">Unit Corner Tag: ${S.pUnit?'On':'Off'}</button>
+          <button id="p-dots" class="chip ${S.pDots?'on':''}" type="button">Blend Dots: ${S.pDots?'On':'Off'}</button>
+        </div>
+        <div class="tip-box"><b>Printer tip:</b> Load 65–110 lb cardstock (or Avery pre-perforated sheets), set <b>Scale: 100% (Actual Size)</b>, <b>Margins: None</b>, and enable <b>Background graphics</b> if using color borders.</div>
+        ${firstPage.length ? `
+          <div class="lbl">Sheet 1 Preview (${firstPage.length} of ${base.length} cards shown — all ${pages.length} sheets print automatically)</div>
+          <div class="preview-sheet" style="grid-template-columns:repeat(${lay.cols},1fr)">
+            ${firstPage.map(c => {
+              const m = KIND_META[c.kind];
+              const bd = lay.perf ? `2px solid ${S.pColor?m.border:'#CBD5E1'}` : `2px dashed ${S.pColor?m.border:'#94A3B8'}`;
+              const wHtml = (c.kind==='blending' && S.pDots)
+                ? `<span class="prev-chunks">${splitChunks(c.word).map(ch => `<span class="prev-ch"><span>${esc(ch)}</span><span class="prev-dot" style="background:${S.pColor?m.border:'#64748B'}"></span></span>`).join('')}</span>`
+                : esc(c.word);
+              return `
+                <div class="prev-card" style="border:${bd}">
+                  ${S.pUnit?`<div class="prev-meta" style="color:${S.pColor?m.color:'#64748B'}"><span>${m.short}</span><span>U${c.unit}</span></div>`:''}
+                  <div class="prev-word" style="font-size:${lay.cols===1?'38px':'28px'}">${wHtml}</div>
+                </div>`;
+            }).join('')}
+          </div>` : ''}
+      </div>`;
+  }
+
+  document.getElementById('root').innerHTML = `
+    <div class="wrap no-print">
+      <div class="top">
+        <a class="home-link" href="../../index.html">← Home</a>
+        <div class="tabs">
+          <button id="tab-p" class="pill ${S.tab==='practice'?'on':''}" type="button">🃏 Practice Cards</button>
+          <button id="tab-pr" class="pill ${S.tab==='print'?'on':''}" type="button">🖨️ Print Cardstock</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="head-row">
+          <div>
+            <h1>Superkids Word Deck</h1>
+            <div class="sub">Units 3.1 – 6.2 · Blending words (sound out) &amp; memory words</div>
+          </div>
+          <span class="pill gold">⭐ ${gotInBase} / ${base.length} Got it</span>
+        </div>
+        <div class="lbl">Units</div>
+        <div class="chips">
+          <button id="u-all" class="chip ${S.units.length===0?'on':''}" type="button">All Units</button>
+          ${UNITS.map(u => `<button class="chip ${S.units.includes(u.id)?'on':''}" data-u="${u.id}" type="button">${u.unit} <small>(${u.focus})</small></button>`).join('')}
+        </div>
+        <div class="lbl">Include</div>
+        <div class="chips">
+          <button class="chip ${S.kinds.includes('blending')?'b-on':''}" data-k="blending" type="button">Blending (83)</button>
+          <button class="chip ${S.kinds.includes('memory')?'m-on':''}" data-k="memory" type="button">Memory (8)</button>
+          <button class="chip ${S.kinds.includes('name')?'n-on':''}" data-k="name" type="button">Names (12)</button>
+        </div>
+      </div>
+
+      ${mainHtml}
+    </div>
+    <div class="print-only">${renderPrintSheets(base, lay)}</div>`;
+
+  // Bind events
+  document.getElementById('tab-p').onclick = () => { S.tab='practice'; history.replaceState(null,'','#practice'); render(); };
+  document.getElementById('tab-pr').onclick = () => { S.tab='print'; history.replaceState(null,'','#print'); render(); };
+  document.getElementById('u-all').onclick = () => { S.units=[]; rebuildPracticeOrder(); render(); };
+  document.querySelectorAll('[data-u]').forEach(b => b.onclick = () => {
+    const id = b.dataset.u;
+    S.units = S.units.includes(id) ? S.units.filter(x => x !== id) : [...S.units, id];
+    rebuildPracticeOrder(); render();
+  });
+  document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+    const k = b.dataset.k;
+    if(S.kinds.includes(k)){ if(S.kinds.length > 1) S.kinds = S.kinds.filter(x => x !== k); }
+    else S.kinds = [...S.kinds, k];
+    rebuildPracticeOrder(); render();
+  });
+
+  if(S.tab === 'practice'){
+    const sh = document.getElementById('shuf-btn'); if(sh) sh.onclick = () => { S.shuffled = true; rebuildPracticeOrder(true); render(); };
+    const dt = document.getElementById('dots-btn'); if(dt) dt.onclick = () => { S.dots = !S.dots; render(); };
+    const ny = document.getElementById('ny-btn'); if(ny) ny.onclick = () => { S.onlyNotYet = !S.onlyNotYet; rebuildPracticeOrder(); render(); };
+    const sa = document.getElementById('show-all'); if(sa) sa.onclick = () => { S.onlyNotYet = false; rebuildPracticeOrder(); render(); };
+    const ag = document.getElementById('again-btn'); if(ag) ag.onclick = () => { rebuildPracticeOrder(S.shuffled); render(); };
+    const rm = document.getElementById('rev-missed'); if(rm) rm.onclick = () => { S.onlyNotYet = true; rebuildPracticeOrder(); render(); };
+
+    document.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => {
+      const i = +b.dataset.ch;
+      chime(480 + i * 70);
+      S.lit.add(i);
+      render();
+    });
+
+    const mark = (ok) => {
+      if(!cur) return;
+      chime(ok ? 660 : 420);
+      if(ok){ S.mastery.got.add(cur.id); S.mastery.notYet.delete(cur.id); S.sessionGot++; }
+      else { S.mastery.notYet.add(cur.id); S.mastery.got.delete(cur.id); }
+      saveMastery(S.mastery);
+      if(S.idx + 1 >= S.order.length){ S.done = true; }
+      else { S.idx++; S.lit = new Set(); }
+      render();
+    };
+    const gb = document.getElementById('got-btn'); if(gb) gb.onclick = () => mark(true);
+    const nb = document.getElementById('notyet-btn'); if(nb) nb.onclick = () => mark(false);
+    const pb = document.getElementById('prev-btn'); if(pb) pb.onclick = () => { if(S.idx>0){ S.idx--; S.lit=new Set(); render(); } };
+    const xb = document.getElementById('next-btn'); if(xb) xb.onclick = () => { if(S.idx<S.order.length-1){ S.idx++; S.lit=new Set(); render(); } };
+    const rs = document.getElementById('reset-m'); if(rs) rs.onclick = () => { S.mastery = { got:new Set(), notYet:new Set() }; saveMastery(S.mastery); S.onlyNotYet=false; rebuildPracticeOrder(); render(); };
+  } else {
+    document.querySelectorAll('[data-lay]').forEach(b => b.onclick = () => { S.layout = b.dataset.lay; render(); });
+    document.getElementById('p-color').onclick = () => { S.pColor = !S.pColor; render(); };
+    document.getElementById('p-unit').onclick = () => { S.pUnit = !S.pUnit; render(); };
+    document.getElementById('p-dots').onclick = () => { S.pDots = !S.pDots; render(); };
+    document.getElementById('do-print').onclick = () => window.print();
+  }
+}
+
+rebuildPracticeOrder();
+render();
+</script>
+</body>
+</html>
