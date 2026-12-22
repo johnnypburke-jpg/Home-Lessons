@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#FBF8F1">
+<link rel="manifest" href="../../manifest.json">
+<link rel="apple-touch-icon" href="../../icon.svg">
+<title>Singapore Math Deck &amp; Cardstock Flashcards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FBF8F1;--card:#FFFFFF;--ink:#1F2430;--muted:#5B6270;--line:#E5E1D6;
+  --accent:#2F6FEB;--gold:#E8B21A;--gold-soft:#FFF1BF;--lit:#FFC53D;
+  --strip:#1E2430;--strip-ink:#F2F4F7;--strip-muted:#B7BECB;--strip-btn:#323B4D;--mark:#4A5262;--ans:#FFD66B;
+  --c1:#2F6FEB;--c2:#E89B1A;--c3:#7C3AED;--c4:#0F766E;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#121418;--card:#1B1E24;--ink:#F1F2F4;--muted:#A6ADBA;--line:#2C313B;
+    --gold-soft:#3B3320;--strip:#0B0D11;--strip-btn:#262E3C;--mark:#3A4252;
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.k{font-family:'Andika',system-ui,sans-serif}
+
+.wrap{max-width:960px;margin:0 auto;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(32px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.home-link,.pill{min-height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.pill.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.pill.gold{background:var(--gold-soft);border-color:var(--gold);color:#3D2F00}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 18px;margin-bottom:14px}
+.head-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.head-row h1{margin:0;font-size:24px;line-height:1.15}
+.sub{font-size:14px;color:var(--muted);margin-top:2px}
+.lbl{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:8px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{min-height:36px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:5px}
+.chip.on{background:var(--gold-soft);border-color:var(--gold);color:#3D2F00}
+.chip small{opacity:.75;font-weight:500}
+
+/* Kid Board + Dark Parent Strip */
+.board{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:18px 18px 24px;text-align:center;position:relative;min-height:300px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer}
+.board-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.pdots{display:flex;gap:6px;flex-wrap:wrap;align-items:center;max-width:65%}
+.pd{width:13px;height:13px;border-radius:50%;border:2px solid var(--gold)}
+.pd.f{background:var(--gold)}
+.badge{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--bg);border:1.5px solid var(--line);color:var(--ink)}
+.stage{margin:12px auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%}
+.stage svg{max-width:100%;height:auto;display:block}
+.eq{font-family:'Andika',system-ui,sans-serif;font-size:clamp(26px,5.5vw,40px);font-weight:700;color:var(--ink);line-height:1.15}
+.board-cue{font-size:15px;color:var(--muted);font-weight:600}
+
+.strip{background:var(--strip);color:var(--strip-ink);border-radius:18px;margin-top:10px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.strip-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--strip-muted)}
+.strip-top b{color:#fff;font-size:15px}
+.strip-top .cnt{margin-left:auto}
+.sbtn-row{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
+.sbtn{min-height:58px;flex:1 1 88px;border-radius:14px;border:0;background:var(--strip-btn);color:var(--strip-ink);font-size:17px;font-weight:600;padding:0 12px}
+.sbtn.pri{background:var(--accent);color:#fff}
+.sbtn.mark{background:var(--mark);color:#E6E9EF}
+.sbtn.mark.sel{box-shadow:0 0 0 3px var(--gold) inset}
+.sbtn:disabled{opacity:.35}
+.mini-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.reset-link{background:none;border:0;color:var(--strip-muted);font-size:13px;text-decoration:underline;padding:4px 0;margin-left:auto}
+
+/* Print studio */
+.layout-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:10px;margin:12px 0}
+.lopt{text-align:left;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.lopt.on{border-color:var(--accent);background:var(--gold-soft)}
+.lopt b{display:block;font-size:15px}
+.lopt small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.tip-box{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px;color:var(--muted);margin:12px 0}
+.tip-box b{color:var(--ink)}
+.preview-sheet{display:grid;gap:8px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:14px}
+.prev-card{border-radius:10px;padding:18px 8px 10px;min-height:130px;display:flex;flex-direction:column;justify-content:center;align-items:center;position:relative;background:#fff;color:#0F172A;text-align:center;gap:4px}
+.prev-meta{position:absolute;top:5px;left:8px;right:8px;display:flex;justify-content:space-between;font-size:10px;font-weight:700;text-transform:uppercase}
+.prev-card svg{max-width:92%;max-height:84px;height:auto}
+.prev-eq{font-family:'Andika',system-ui,sans-serif;font-weight:700;font-size:16px;color:#0F172A}
+
+/* Print-only exact US Letter sheets */
+.print-only{display:none}
+@page{size:letter portrait;margin:0}
+@media print{
+  html,body{background:#fff!important;margin:0!important;padding:0!important;min-height:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .no-print{display:none!important}
+  .print-only{display:block!important}
+  .print-sheet{width:8.5in;height:11in;display:grid;align-content:start;justify-content:start;box-sizing:border-box;page-break-after:always;break-after:page;background:#fff}
+  .print-sheet:last-child{page-break-after:auto;break-after:auto}
+  .print-card{box-sizing:border-box;padding:.09in;break-inside:avoid;page-break-inside:avoid}
+  .print-card-inner{width:100%;height:100%;border-radius:10pt;box-sizing:border-box;padding:.24in .14in .12in;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.05in;position:relative;background:#fff}
+  .print-card-meta{position:absolute;top:.08in;left:.12in;right:.12in;display:flex;justify-content:space-between;font-family:system-ui,sans-serif;font-size:7.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+  .print-card-svg{display:flex;align-items:center;justify-content:center;width:100%;flex:1;min-height:0}
+  .print-card-svg svg{max-width:94%;max-height:100%;height:auto}
+  .print-card-eq{font-family:'Andika',system-ui,sans-serif;font-weight:700;color:#0F172A;line-height:1.1;text-align:center}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const DECKS = [
+  {
+    id:'b56', name:'Bonds 5 & 6', short:'Bonds 5–6', color:'#2F6FEB',
+    cards:[
+      {kind:'bond',w:5,a:1,b:4},{kind:'bond',w:5,a:2,b:3},{kind:'bond',w:5,a:3,b:2},{kind:'bond',w:5,a:4,b:1},
+      {kind:'bond',w:6,a:1,b:5},{kind:'bond',w:6,a:2,b:4},{kind:'bond',w:6,a:3,b:3},{kind:'bond',w:6,a:4,b:2},{kind:'bond',w:6,a:5,b:1}
+    ]
+  },
+  {
+    id:'b78', name:'Bonds 7 & 8', short:'Bonds 7–8', color:'#0F766E',
+    cards:[
+      {kind:'bond',w:7,a:1,b:6},{kind:'bond',w:7,a:2,b:5},{kind:'bond',w:7,a:3,b:4},{kind:'bond',w:7,a:4,b:3},{kind:'bond',w:7,a:5,b:2},{kind:'bond',w:7,a:6,b:1},
+      {kind:'bond',w:8,a:1,b:7},{kind:'bond',w:8,a:2,b:6},{kind:'bond',w:8,a:3,b:5},{kind:'bond',w:8,a:4,b:4},{kind:'bond',w:8,a:5,b:3},{kind:'bond',w:8,a:6,b:2},{kind:'bond',w:8,a:7,b:1}
+    ]
+  },
+  {
+    id:'p10', name:'Partners of 10', short:'Make 10', color:'#B45309',
+    cards:[1,2,3,4,5,6,7,8,9].map(a => ({kind:'p10',a,b:10-a}))
+  },
+  {
+    id:'k5', name:'5 & Some More (K)', short:'5 + More', color:'#059669',
+    cards:[6,7,8,9,10].map(n => ({kind:'k5',n,rem:n-5}))
+  },
+  {
+    id:'m10', name:'Make-10 Bridges', short:'Bridge 10', color:'#7C3AED',
+    cards:[
+      {kind:'m10',a:9,b:2},{kind:'m10',a:9,b:3},{kind:'m10',a:9,b:4},{kind:'m10',a:9,b:5},{kind:'m10',a:9,b:6},
+      {kind:'m10',a:8,b:3},{kind:'m10',a:8,b:4},{kind:'m10',a:8,b:5},{kind:'m10',a:8,b:6},
+      {kind:'m10',a:7,b:4},{kind:'m10',a:7,b:5}
+    ]
+  },
+  {
+    id:'t10', name:'Tens & Ones', short:'Tens/Ones', color:'#C2410C',
+    cards:[11,13,15,18,20,24,27,32,36,45,53,64].map(n => ({kind:'t10',n,tens:Math.floor(n/10),ones:n%10}))
+  }
+];
+
+const LAYOUTS = [
+  { id:'grid-8', name:'8 per sheet (Standard Cardstock)', sub:'4" × 2.5" · Cut along dashed lines · 8.5" × 11"', per:8, cols:2, rows:4, w:4.0, h:2.5, mt:0.5, ml:0.25, perf:false, eqPt:18 },
+  { id:'grid-9', name:'9 per sheet (Compact Cardstock)', sub:'2.6" × 3.3" · Fewest sheets · Dashed cut lines', per:9, cols:3, rows:3, w:2.6, h:3.3, mt:0.55, ml:0.35, perf:false, eqPt:16 },
+  { id:'avery-5388', name:'Avery 5388 (3" × 5" Index Cards)', sub:'3 per sheet · Pre-perforated · Zero cutting', per:3, cols:1, rows:3, w:5.0, h:3.0, mt:1.0, ml:1.75, perf:true, eqPt:24 },
+  { id:'avery-5371', name:'Avery 5371 / 8371 (2" × 3.5")', sub:'10 per sheet · Pre-perforated · Zero cutting', per:10, cols:2, rows:5, w:3.5, h:2.0, mt:0.5, ml:0.75, perf:true, eqPt:14 }
+];
+
+const STORE_KEY = 'hl2-singapore-mastery-v1';
+function loadMastery(){
+  try{ const p = JSON.parse(localStorage.getItem(STORE_KEY)||'{}'); return { got:new Set(p.got||[]), notYet:new Set(p.notYet||[]) }; }
+  catch(_){ return { got:new Set(), notYet:new Set() }; }
+}
+function saveMastery(m){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify({ got:[...m.got], notYet:[...m.notYet] })); }catch(_){}
+}
+
+let actx = null;
+function chime(freq=540){
+  try{
+    if(!actx){ const C=window.AudioContext||window.webkitAudioContext; if(C) actx=new C(); }
+    if(!actx) return;
+    if(actx.state==='suspended') actx.resume().catch(()=>{});
+    const t=actx.currentTime, o=actx.createOscillator(), g=actx.createGain();
+    o.type='sine'; o.frequency.setValueAtTime(freq,t);
+    g.gain.setValueAtTime(0.11,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.09);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+0.09);
+  }catch(_){}
+}
+
+/* ---------- Inline SVG Renderers (works on iPad screen AND crisp print) ---------- */
+
+function svgBond(w, a, b, hidePart, colorMode){
+  const cW = colorMode ? '#1F2430' : '#1F2430';
+  const cA = colorMode ? '#2F6FEB' : '#334155';
+  const cB = colorMode ? '#D97706' : '#334155';
+  const fA = colorMode ? '#EEF4FF' : '#F8FAFC';
+  const fB = colorMode ? '#FFF8E6' : '#F8FAFC';
+  const bTxt = hidePart ? '?' : String(b);
+  return `<svg viewBox="0 0 240 148" width="240" height="148" xmlns="http://www.w3.org/2000/svg">
+    <line x1="104" y1="54" x2="66" y2="96" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/>
+    <line x1="136" y1="54" x2="174" y2="96" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="120" cy="36" r="28" fill="#FFFFFF" stroke="${cW}" stroke-width="4"/>
+    <text x="120" y="45" text-anchor="middle" font-family="Andika,sans-serif" font-size="28" font-weight="700" fill="${cW}">${w}</text>
+    <circle cx="56" cy="112" r="26" fill="${fA}" stroke="${cA}" stroke-width="4"/>
+    <text x="56" y="121" text-anchor="middle" font-family="Andika,sans-serif" font-size="26" font-weight="700" fill="${cA}">${a}</text>
+    <circle cx="184" cy="112" r="26" fill="${fB}" stroke="${cB}" stroke-width="4" ${hidePart?'stroke-dasharray="6 4"':''}/>
+    <text x="184" y="121" text-anchor="middle" font-family="Andika,sans-serif" font-size="26" font-weight="700" fill="${cB}">${bTxt}</text>
+  </svg>`;
+}
+
+function svgTenFrame(primaryCount, secondCount, colorMode, showSecond){
+  const c1 = colorMode ? '#2F6FEB' : '#1F2430';
+  const c2 = colorMode ? '#E8B21A' : '#94A3B8';
+  let cells = '';
+  for(let r=0;r<2;r++){
+    for(let c=0;c<5;c++){
+      const idx = r*5+c;
+      const x = 6 + c*44, y = 6 + r*44;
+      cells += `<rect x="${x}" y="${y}" width="44" height="44" fill="#FFFFFF" stroke="#1F2430" stroke-width="2.5"/>`;
+      if(idx < primaryCount){
+        cells += `<circle cx="${x+22}" cy="${y+22}" r="14" fill="${c1}"/>`;
+      } else if(showSecond && idx < primaryCount + secondCount){
+        cells += `<circle cx="${x+22}" cy="${y+22}" r="14" fill="${c2}" stroke="#1F2430" stroke-width="1.5"/>`;
+      }
+    }
+  }
+  return `<svg viewBox="0 0 232 100" width="232" height="100" xmlns="http://www.w3.org/2000/svg">${cells}</svg>`;
+}
+
+function svgMake10(a, b, bridged, colorMode){
+  const need = 10 - a;
+  const leftB = bridged ? need : 0;
+  const rightB = bridged ? b - need : b;
+  const cA = colorMode ? '#2F6FEB' : '#1F2430';
+  const cB = colorMode ? '#E89B1A' : '#64748B';
+  const frame = (ox, nA, nB) => {
+    let s = '';
+    for(let r=0;r<2;r++){
+      for(let c=0;c<5;c++){
+        const idx = r*5+c, x = ox + c*30, y = 8 + r*30;
+        s += `<rect x="${x}" y="${y}" width="30" height="30" fill="#FFFFFF" stroke="#1F2430" stroke-width="2"/>`;
+        if(idx < nA) s += `<circle cx="${x+15}" cy="${y+15}" r="9.5" fill="${cA}"/>`;
+        else if(idx < nA + nB) s += `<circle cx="${x+15}" cy="${y+15}" r="9.5" fill="${cB}"/>`;
+      }
+    }
+    return s;
+  };
+  return `<svg viewBox="0 0 326 76" width="326" height="76" xmlns="http://www.w3.org/2000/svg">
+    ${frame(6, a, leftB)}
+    ${frame(170, 0, rightB)}
+  </svg>`;
+}
+
+function svgTensOnes(tens, ones, colorMode){
+  const cTen = colorMode ? '#2F6FEB' : '#334155';
+  const cOne = colorMode ? '#E89B1A' : '#64748B';
+  let parts = '';
+  for(let t=0;t<tens;t++){
+    const x = 14 + t*26;
+    parts += `<rect x="${x}" y="10" width="16" height="100" rx="3" fill="${cTen}" stroke="#1F2430" stroke-width="1.5"/>`;
+    for(let k=1;k<10;k++){
+      parts += `<line x1="${x}" y1="${10+k*10}" x2="${x+16}" y2="${10+k*10}" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1"/>`;
+    }
+  }
+  const ox = 28 + tens*26;
+  for(let o=0;o<ones;o++){
+    const col = Math.floor(o/5), row = o%5;
+    const x = ox + col*22, y = 94 - row*19;
+    parts += `<rect x="${x}" y="${y}" width="15" height="15" rx="3" fill="${cOne}" stroke="#1F2430" stroke-width="1.5"/>`;
+  }
+  const w = Math.max(200, ox + Math.ceil(ones/5)*24 + 14);
+  return `<svg viewBox="0 0 ${w} 120" width="${w}" height="120" xmlns="http://www.w3.org/2000/svg">${parts}</svg>`;
+}
+
+function renderCardVisual(card, revealed, hideBondPart, colorMode){
+  if(card.kind === 'bond'){
+    const hide = hideBondPart && !revealed;
+    return {
+      svg: svgBond(card.w, card.a, card.b, hide, colorMode),
+      eq: hide ? `${card.a} and ___ make ${card.w}` : `${card.a} and ${card.b} make ${card.w}`,
+      cue: hide ? 'Say the missing part, then tap the card to check.' : 'Say both parts and the whole together.'
+    };
+  }
+  if(card.kind === 'p10'){
+    return {
+      svg: svgTenFrame(card.a, card.b, colorMode, revealed),
+      eq: revealed ? `${card.a} + ${card.b} = 10` : `${card.a} and ___ make 10`,
+      cue: 'How many empty squares to make 10? Tap card to check.'
+    };
+  }
+  if(card.kind === 'k5'){
+    return {
+      svg: svgTenFrame(5, card.rem, colorMode, true),
+      eq: revealed ? `5 + ${card.rem} = ${card.n}` : `5 and how many more?`,
+      cue: 'Top row is 5! Count on from 5, then tap card to check.'
+    };
+  }
+  if(card.kind === 'm10'){
+    const need = 10 - card.a, left = card.b - need;
+    return {
+      svg: svgMake10(card.a, card.b, revealed, colorMode),
+      eq: revealed ? `${card.a} + ${card.b} = 10 + ${left} = ${card.a+card.b}` : `${card.a} + ${card.b} = ?`,
+      cue: 'Tap the card to slide dots across and make 10!'
+    };
+  }
+  return {
+    svg: svgTensOnes(card.tens, card.ones, colorMode),
+    eq: revealed ? `${card.tens} ten${card.tens===1?'':'s'} + ${card.ones} one${card.ones===1?'':'s'} = ${card.n}` : `How many in all?`,
+    cue: 'Count by tens, then count the ones. Tap card to check.'
+  };
+}
+
+const S = {
+  tab: location.hash === '#print' ? 'print' : 'practice',
+  decks: ['b56', 'p10'],
+  onlyNotYet: false,
+  shuffled: false,
+  hideBondPart: false,
+  order: [],
+  idx: 0,
+  rev: false,
+  done: false,
+  sessionGot: 0,
+  mastery: loadMastery(),
+  layout: 'grid-8',
+  pColor: true,
+  pTag: true,
+  pHideAns: true
+};
+
+function buildBaseDeck(){
+  const dSet = new Set(S.decks), list = [];
+  for(const d of DECKS){
+    if(dSet.size && !dSet.has(d.id)) continue;
+    d.cards.forEach((c, i) => list.push({ ...c, id:`${d.id}-${i}`, deckId:d.id, deckName:d.name, deckShort:d.short, color:d.color }));
+  }
+  return list;
+}
+
+function rebuildOrder(reshuffle=false){
+  let list = buildBaseDeck();
+  if(S.onlyNotYet) list = list.filter(c => S.mastery.notYet.has(c.id));
+  if(S.shuffled || reshuffle){
+    list = [...list];
+    for(let i=list.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [list[i],list[j]]=[list[j],list[i]]; }
+  }
+  S.order = list;
+  S.idx = 0;
+  S.rev = false;
+  S.done = false;
+  S.sessionGot = 0;
+}
+
+function paginate(arr, n){
+  const pages=[];
+  for(let i=0;i<arr.length;i+=n) pages.push(arr.slice(i,i+n));
+  return pages;
+}
+
+function renderPrintSheets(deck, lay){
+  const pages = paginate(deck, lay.per);
+  return pages.map(pg => `
+    <div class="print-sheet" style="padding-top:${lay.mt}in;padding-left:${lay.ml}in;grid-template-columns:repeat(${lay.cols},${lay.w}in);grid-template-rows:repeat(${lay.rows},${lay.h}in)">
+      ${pg.map(c => {
+        const innerBd = S.pColor ? `2.2pt solid ${c.color}` : (lay.perf ? 'none' : '1.4pt solid #CBD5E1');
+        const outerBd = lay.perf ? 'none' : '1pt dashed #94A3B8';
+        const vis = renderCardVisual(c, !S.pHideAns, S.pHideAns, S.pColor);
+        return `
+          <div class="print-card" style="width:${lay.w}in;height:${lay.h}in;border:${outerBd}">
+            <div class="print-card-inner" style="border:${innerBd}">
+              ${S.pTag ? `<div class="print-card-meta" style="color:${S.pColor?c.color:'#64748B'}"><span>Singapore Math</span><span>${c.deckShort}</span></div>` : ''}
+              <div class="print-card-svg">${vis.svg}</div>
+              <div class="print-card-eq" style="font-size:${lay.eqPt}pt">${vis.eq}</div>
+            </div>
+          </div>`;
+      }).join('')}
+    </div>`).join('');
+}
+
+function render(){
+  const base = buildBaseDeck();
+  const gotInBase = base.filter(c => S.mastery.got.has(c.id)).length;
+  const notYetInBase = base.filter(c => S.mastery.notYet.has(c.id)).length;
+  const lay = LAYOUTS.find(l => l.id === S.layout) || LAYOUTS[0];
+  const pages = paginate(base, lay.per);
+  const cur = S.order[S.idx];
+
+  let mainHtml = '';
+  if(S.tab === 'practice'){
+    const dotsCount = Math.min(S.order.length, 20);
+    const dotStep = S.order.length > 20 ? S.order.length / 20 : 1;
+    let boardHtml = '';
+    if(!S.order.length){
+      boardHtml = `<div class="board"><div style="margin:auto"><h2 style="margin:0 0 8px">No cards match this filter</h2>${S.onlyNotYet?'<button id="show-all" class="pill on" type="button">Show all selected cards</button>':''}</div></div>`;
+    } else if(S.done){
+      boardHtml = `
+        <div class="board">
+          <div style="margin:auto">
+            <div style="font-size:52px;line-height:1;margin-bottom:8px">⭐</div>
+            <h2 class="k" style="margin:0 0 6px;font-size:30px">Nice work!</h2>
+            <p style="margin:0 0 16px;color:var(--muted);font-weight:600">Got it on ${S.sessionGot} of ${S.order.length} cards</p>
+            <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+              <button id="again-btn" class="pill on" type="button">Practice Again</button>
+              ${notYetInBase?`<button id="rev-missed" class="pill gold" type="button">Review Not Yet (${notYetInBase})</button>`:''}
+            </div>
+          </div>
+        </div>`;
+    } else {
+      const vis = renderCardVisual(cur, S.rev, S.hideBondPart, true);
+      const curState = S.mastery.got.has(cur.id) ? 'got' : S.mastery.notYet.has(cur.id) ? 'notyet' : '';
+      boardHtml = `
+        <div id="tap-board" class="board" style="border-color:${cur.color}">
+          <div class="board-top">
+            <div class="pdots">${Array.from({length:dotsCount}, (_,i) => `<span class="pd ${(i*dotStep) < S.idx ? 'f' : ''}"></span>`).join('')}</div>
+            <span class="badge" style="border-color:${cur.color};color:${cur.color}">${cur.deckName}</span>
+          </div>
+          <div class="stage">
+            ${vis.svg}
+            <div class="eq">${vis.eq}</div>
+          </div>
+          <div class="board-cue">${vis.cue}</div>
+        </div>
+        <div class="strip">
+          <div class="strip-top">
+            <b>Parent Strip</b>
+            <span>· Tap card or Show Answer to check</span>
+            <span class="cnt">Card ${S.idx+1} of ${S.order.length}</span>
+          </div>
+          <div class="sbtn-row">
+            <button id="prev-btn" class="sbtn" type="button" style="flex:0 0 60px" ${S.idx===0?'disabled':''}>←</button>
+            <button id="rev-btn" class="sbtn" type="button">${S.rev?'Hide':'Show'}</button>
+            <button id="notyet-btn" class="sbtn mark ${curState==='notyet'?'sel':''}" type="button">Not yet</button>
+            <button id="got-btn" class="sbtn mark ${curState==='got'?'sel':''}" type="button">Got it</button>
+            <button id="next-btn" class="sbtn pri" type="button" style="flex:0 0 60px" ${S.idx>=S.order.length-1?'disabled':''}>→</button>
+          </div>
+          ${(S.mastery.got.size || S.mastery.notYet.size) ? `<div style="display:flex"><button id="reset-m" class="reset-link" type="button">Reset saved marks</button></div>` : ''}
+        </div>`;
+    }
+
+    mainHtml = `
+      <div class="card">
+        <div class="mini-bar">
+          <button id="shuf-btn" class="chip ${S.shuffled?'on':''}" type="button">🔀 Shuffle</button>
+          <button id="hide-btn" class="chip ${S.hideBondPart?'on':''}" type="button">Bonds: ${S.hideBondPart?'Hide 1 Part (?)':'Both Parts Visible'}</button>
+          ${notYetInBase?`<button id="ny-btn" class="chip ${S.onlyNotYet?'on':''}" type="button">Not Yet Only (${notYetInBase})</button>`:''}
+        </div>
+        ${boardHtml}
+      </div>`;
+  } else {
+    const firstPage = pages[0] || [];
+    mainHtml = `
+      <div class="card">
+        <div class="head-row">
+          <div>
+            <h2 style="margin:0;font-size:21px">Print Singapore Math Cardstock</h2>
+            <div class="sub">${base.length} cards → <b>${pages.length} ${pages.length===1?'sheet':'sheets'}</b> of 8.5" × 11" cardstock</div>
+          </div>
+          <button id="do-print" class="pill on" type="button" ${base.length?'':'disabled'}>🖨️ Print / Save as PDF</button>
+        </div>
+        <div class="layout-grid">
+          ${LAYOUTS.map(l => `<button class="lopt ${l.id===S.layout?'on':''}" data-lay="${l.id}" type="button"><b>${l.name}</b><small>${l.sub}</small></button>`).join('')}
+        </div>
+        <div class="chips">
+          <button id="p-color" class="chip ${S.pColor?'on':''}" type="button">${S.pColor?'Color-Coded':'Black & White (Ink-Saver)'}</button>
+          <button id="p-tag" class="chip ${S.pTag?'on':''}" type="button">Deck Tag: ${S.pTag?'On':'Off'}</button>
+          <button id="p-hide" class="chip ${S.pHideAns?'on':''}" type="button">${S.pHideAns?'Quiz Mode (Hide Answer)':'Study Mode (Show Answer)'}</button>
+        </div>
+        <div class="tip-box"><b>Printer tip:</b> Load 65–110 lb cardstock (or Avery perforated sheets), set <b>Scale: 100% (Actual Size)</b>, <b>Margins: None</b>, and enable <b>Background graphics</b>.</div>
+        ${firstPage.length ? `
+          <div class="lbl">Sheet 1 Preview (${firstPage.length} of ${base.length} cards shown — all ${pages.length} sheets print automatically)</div>
+          <div class="preview-sheet" style="grid-template-columns:repeat(${lay.cols},1fr)">
+            ${firstPage.map(c => {
+              const bd = lay.perf ? `2px solid ${S.pColor?c.color:'#CBD5E1'}` : `2px dashed ${S.pColor?c.color:'#94A3B8'}`;
+              const vis = renderCardVisual(c, !S.pHideAns, S.pHideAns, S.pColor);
+              return `
+                <div class="prev-card" style="border:${bd}">
+                  ${S.pTag?`<div class="prev-meta" style="color:${S.pColor?c.color:'#64748B'}"><span>Singapore Math</span><span>${c.deckShort}</span></div>`:''}
+                  ${vis.svg}
+                  <div class="prev-eq">${vis.eq}</div>
+                </div>`;
+            }).join('')}
+          </div>` : ''}
+      </div>`;
+  }
+
+  document.getElementById('root').innerHTML = `
+    <div class="wrap no-print">
+      <div class="top">
+        <a class="home-link" href="../../index.html">← Home</a>
+        <div class="tabs">
+          <button id="tab-p" class="pill ${S.tab==='practice'?'on':''}" type="button">🔢 Practice Cards</button>
+          <button id="tab-pr" class="pill ${S.tab==='print'?'on':''}" type="button">🖨️ Print Cardstock</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="head-row">
+          <div>
+            <h1>Singapore Math Deck</h1>
+            <div class="sub">Number bonds, ten-frames, 5-and-some-more, make-10 bridges &amp; tens/ones</div>
+          </div>
+          <span class="pill gold">⭐ ${gotInBase} / ${base.length} Got it</span>
+        </div>
+        <div class="lbl">Decks</div>
+        <div class="chips">
+          <button id="d-all" class="chip ${S.decks.length===0?'on':''}" type="button">All Decks</button>
+          ${DECKS.map(d => `<button class="chip ${S.decks.includes(d.id)?'on':''}" data-d="${d.id}" type="button">${d.name} <small>(${d.cards.length})</small></button>`).join('')}
+        </div>
+      </div>
+
+      ${mainHtml}
+    </div>
+    <div class="print-only">${renderPrintSheets(base, lay)}</div>`;
+
+  // Bind events
+  document.getElementById('tab-p').onclick = () => { S.tab='practice'; history.replaceState(null,'','#practice'); render(); };
+  document.getElementById('tab-pr').onclick = () => { S.tab='print'; history.replaceState(null,'','#print'); render(); };
+  document.getElementById('d-all').onclick = () => { S.decks=[]; rebuildOrder(); render(); };
+  document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => {
+    const id = b.dataset.d;
+    S.decks = S.decks.includes(id) ? S.decks.filter(x => x !== id) : [...S.decks, id];
+    rebuildOrder(); render();
+  });
+
+  if(S.tab === 'practice'){
+    const sh = document.getElementById('shuf-btn'); if(sh) sh.onclick = () => { S.shuffled = true; rebuildOrder(true); render(); };
+    const hb = document.getElementById('hide-btn'); if(hb) hb.onclick = () => { S.hideBondPart = !S.hideBondPart; S.rev = false; render(); };
+    const ny = document.getElementById('ny-btn'); if(ny) ny.onclick = () => { S.onlyNotYet = !S.onlyNotYet; rebuildOrder(); render(); };
+    const sa = document.getElementById('show-all'); if(sa) sa.onclick = () => { S.onlyNotYet = false; rebuildOrder(); render(); };
+    const ag = document.getElementById('again-btn'); if(ag) ag.onclick = () => { rebuildOrder(S.shuffled); render(); };
+    const rm = document.getElementById('rev-missed'); if(rm) rm.onclick = () => { S.onlyNotYet = true; rebuildOrder(); render(); };
+
+    const toggleRev = () => { chime(580); S.rev = !S.rev; render(); };
+    const tb = document.getElementById('tap-board'); if(tb) tb.onclick = toggleRev;
+    const rb = document.getElementById('rev-btn'); if(rb) rb.onclick = toggleRev;
+
+    const mark = (ok) => {
+      if(!cur) return;
+      chime(ok ? 660 : 420);
+      if(ok){ S.mastery.got.add(cur.id); S.mastery.notYet.delete(cur.id); S.sessionGot++; }
+      else { S.mastery.notYet.add(cur.id); S.mastery.got.delete(cur.id); }
+      saveMastery(S.mastery);
+      if(S.idx + 1 >= S.order.length){ S.done = true; }
+      else { S.idx++; S.rev = false; }
+      render();
+    };
+    const gb = document.getElementById('got-btn'); if(gb) gb.onclick = () => mark(true);
+    const nb = document.getElementById('notyet-btn'); if(nb) nb.onclick = () => mark(false);
+    const pb = document.getElementById('prev-btn'); if(pb) pb.onclick = () => { if(S.idx>0){ S.idx--; S.rev=false; render(); } };
+    const xb = document.getElementById('next-btn'); if(xb) xb.onclick = () => { if(S.idx<S.order.length-1){ S.idx++; S.rev=false; render(); } };
+    const rs = document.getElementById('reset-m'); if(rs) rs.onclick = () => { S.mastery = { got:new Set(), notYet:new Set() }; saveMastery(S.mastery); S.onlyNotYet=false; rebuildOrder(); render(); };
+  } else {
+    document.querySelectorAll('[data-lay]').forEach(b => b.onclick = () => { S.layout = b.dataset.lay; render(); });
+    document.getElementById('p-color').onclick = () => { S.pColor = !S.pColor; render(); };
+    document.getElementById('p-tag').onclick = () => { S.pTag = !S.pTag; render(); };
+    document.getElementById('p-hide').onclick = () => { S.pHideAns = !S.pHideAns; render(); };
+    document.getElementById('do-print').onclick = () => window.print();
+  }
+}
+
+rebuildOrder();
+render();
+</script>
+</body>
+</html>

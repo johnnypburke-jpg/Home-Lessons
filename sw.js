@@ -1,4 +1,4 @@
-const CACHE = 'hl2-pwa-v5';
+const CACHE = 'hl2-pwa-v6';
 const ASSETS = [
   './',
   './index.html',
@@ -7,7 +7,8 @@ const ASSETS = [
   './apps/first-grade/index.html',
   './apps/kindergarten/index.html',
   './apps/three/index.html',
-  './apps/superkids/index.html'
+  './apps/superkids/index.html',
+  './apps/singapore-math/index.html'
 ];
 
 self.addEventListener('install', (e) => {
