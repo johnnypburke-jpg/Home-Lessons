@@ -482,6 +482,8 @@ function buildLiveUI(sc){
   if(ui.it.cut!=null)out.cut=ui.it.cut;
   if(ui.scr.ways)out.ways=ui.scr.ways;
   if(ui.it.p)out.p=ui.it.p;
+  if(ui.it.tens!=null)out.tens=ui.it.tens;
+  if(ui.it.ones!=null)out.ones=ui.it.ones;
   if(sc.kind==='build'){const S=sc.id.startsWith('dict')?ui.it:ui.scr;if(S.slots)out.slots=S.slots}
   if(sc.kind==='count'){out.c=ui.it.c||0;out.m=ui.it.m||{}}
   if(sc.kind==='clap'){out.clap=ui.it.k||0}
@@ -621,6 +623,8 @@ function applyRemoteState(data){
     if(u.cut!=null)ui.it.cut=u.cut;
     if(u.ways)ui.scr.ways=u.ways;
     if(u.p!=null)ui.it.p=u.p;
+    if(u.tens!=null)ui.it.tens=u.tens;
+    if(u.ones!=null)ui.it.ones=u.ones;
     if(sc.kind==='build'&&Array.isArray(u.slots)){const S=sc.id.startsWith('dict')?ui.it:ui.scr;S.slots=u.slots}
     if(sc.kind==='count'){if(u.c!=null)ui.it.c=u.c;if(u.m)ui.it.m=u.m}
     if(sc.kind==='clap'&&u.clap!=null){ui.it.k=u.clap}
@@ -656,36 +660,68 @@ function applyRemoteState(data){
   }
 }
 
+let lastAppliedAt=0, liveReconnectTimer=null;
+function syncApply(d){
+  if(!isObj(d))return;
+  const ts=d.updatedAt||0;
+  if(ts&&ts<=lastAppliedAt)return;
+  if(ts)lastAppliedAt=ts;
+  applyRemoteState(d);
+}
 function startLiveSync(){
   if(!liveEnabled()){setLiveStatus('off','Live: Off');return}
   if(liveES){try{liveES.close()}catch(e){}liveES=null}
+  if(liveReconnectTimer){clearTimeout(liveReconnectTimer);liveReconnectTimer=null}
   setLiveStatus('wait','Connecting…');
   const url=liveEndpoint('/live');
-  const applyPatch=(pathStr,val)=>{
-    if(pathStr==='/'||!pathStr){if(val)applyRemoteState(val);return}
-    const parts=pathStr.replace(/^\//,'').split('/');
-    let curObj=Object.assign({},liveState);
-    let ref=curObj;
+  const setPath=(obj,pathStr,val)=>{
+    const parts=pathStr.replace(/^\//,'').split('/').filter(Boolean);
+    if(!parts.length)return val;
+    let ref=obj;
     for(let j=0;j<parts.length-1;j++){ref[parts[j]]=isObj(ref[parts[j]])?Object.assign({},ref[parts[j]]):{};ref=ref[parts[j]]}
     ref[parts[parts.length-1]]=val;
-    applyRemoteState(curObj);
+    return obj;
   };
+  const pollOnce=()=>fetch(url,{cache:'no-store'}).then(r=>r.json()).then(d=>{if(d){setLiveStatus('ok');syncApply(d)}}).catch(()=>{});
+  pollOnce();
+  if(!livePoll){livePoll=setInterval(()=>{if(liveEnabled()&&document.visibilityState==='visible')pollOnce()},2000)}
   try{
     const es=new EventSource(url);
     liveES=es;
-    es.addEventListener('put',e=>{setLiveStatus('ok');try{const m=JSON.parse(e.data);applyPatch(m.path,m.data)}catch(_){}});
-    es.addEventListener('patch',e=>{setLiveStatus('ok');try{const m=JSON.parse(e.data);if(isObj(m.data)){for(const [k,v] of Object.entries(m.data))applyPatch((m.path==='/'?'':m.path)+'/'+k,v)}}catch(_){}});
+    es.addEventListener('put',e=>{
+      setLiveStatus('ok');
+      try{
+        const m=JSON.parse(e.data);
+        if(m.path==='/'||!m.path){if(m.data)syncApply(m.data)}
+        else{const curObj=Object.assign({},liveState);setPath(curObj,m.path,m.data);syncApply(curObj)}
+      }catch(_){}
+    });
+    es.addEventListener('patch',e=>{
+      setLiveStatus('ok');
+      try{
+        const m=JSON.parse(e.data);
+        if(isObj(m.data)){
+          const curObj=Object.assign({},liveState);
+          const base=(m.path==='/'||!m.path)?'':m.path;
+          for(const [k,v] of Object.entries(m.data))setPath(curObj,base+'/'+k,v);
+          syncApply(curObj);
+        }
+      }catch(_){}
+    });
     es.onerror=()=>{
       setLiveStatus('err','Reconnecting…');
-      // Fallback poll once in case a TV browser restricts SSE
-      fetch(url).then(r=>r.json()).then(d=>{if(d){setLiveStatus('ok');applyRemoteState(d)}}).catch(()=>{});
+      try{es.close()}catch(_){}
+      if(liveES===es)liveES=null;
+      pollOnce();
+      if(!liveReconnectTimer){liveReconnectTimer=setTimeout(()=>{liveReconnectTimer=null;if(liveEnabled())startLiveSync()},3500)}
     };
   }catch(e){
-    setLiveStatus('err','Polling…');
-    if(!livePoll)livePoll=setInterval(()=>{fetch(url).then(r=>r.json()).then(d=>{if(d){setLiveStatus('ok');applyRemoteState(d)}}).catch(()=>{})},1500);
+    setLiveStatus('ok','Live: Poll');
   }
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&liveEnabled())startLiveSync()});
+window.addEventListener('online',()=>{if(liveEnabled())startLiveSync()});
+window.addEventListener('pageshow',()=>{if(liveEnabled())startLiveSync()});
 
 // Initialize IndexedDB + one-time seed from Dec 18 export if local store is empty
 (async()=>{

@@ -240,8 +240,12 @@ async function loadAllData(){
   return byTrack;
 }
 
-let standbyES = null;
-function stopStandby(){ if(standbyES){ try{standbyES.close()}catch(e){} standbyES=null; } }
+let standbyES = null, standbyPoll = null, standbyTimer = null;
+function stopStandby(){
+  if(standbyES){ try{standbyES.close()}catch(e){} standbyES=null; }
+  if(standbyPoll){ clearInterval(standbyPoll); standbyPoll=null; }
+  if(standbyTimer){ clearTimeout(standbyTimer); standbyTimer=null; }
+}
 
 function startStandbyFollow(role){
   stopStandby();
@@ -255,12 +259,20 @@ function startStandbyFollow(role){
       location.href = './apps/' + TRACK_DIRS[d.track] + '/index.html?role=' + role + forQS + '#l' + d.lesson + '-go';
     }
   };
-  fetch(url).then(r=>r.json()).then(jump).catch(()=>{});
+  const pollOnce = () => fetch(url, { cache:'no-store' }).then(r=>r.json()).then(jump).catch(()=>{});
+  pollOnce();
+  standbyPoll = setInterval(() => { if (document.visibilityState === 'visible') pollOnce(); }, 2000);
   try {
     const es = new EventSource(url);
     standbyES = es;
     es.addEventListener('put', e => { try { const m = JSON.parse(e.data); if(m.path==='/') jump(m.data); } catch(_){} });
     es.addEventListener('patch', e => { try { const m = JSON.parse(e.data); jump(m.data); } catch(_){} });
+    es.onerror = () => {
+      try { es.close(); } catch(_){}
+      if (standbyES === es) standbyES = null;
+      pollOnce();
+      if (!standbyTimer) standbyTimer = setTimeout(() => { standbyTimer = null; startStandbyFollow(role); }, 3500);
+    };
   } catch(e){}
 }
 
