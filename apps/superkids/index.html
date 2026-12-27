@@ -306,10 +306,11 @@ function render(){
             <span class="cnt">Card ${S.idx+1} of ${S.order.length}</span>
           </div>
           <div class="sbtn-row">
-            <button id="prev-btn" class="sbtn" type="button" style="flex:0 0 64px" ${S.idx===0?'disabled':''}>←</button>
+            <button id="prev-btn" class="sbtn" type="button" style="flex:0 0 58px" ${S.idx===0?'disabled':''} aria-label="Previous card">←</button>
+            <button id="say-btn" class="sbtn" type="button" style="flex:0 0 58px" aria-label="Say word aloud">🔊</button>
             <button id="notyet-btn" class="sbtn mark ${curState==='notyet'?'sel':''}" type="button">Not yet</button>
             <button id="got-btn" class="sbtn mark ${curState==='got'?'sel':''}" type="button">Got it</button>
-            <button id="next-btn" class="sbtn pri" type="button" style="flex:0 0 64px" ${S.idx>=S.order.length-1?'disabled':''}>→</button>
+            <button id="next-btn" class="sbtn pri" type="button" style="flex:0 0 58px" ${S.idx>=S.order.length-1?'disabled':''} aria-label="Next card">→</button>
           </div>
           ${(S.mastery.got.size || S.mastery.notYet.size) ? `<div style="display:flex"><button id="reset-m" class="reset-link" type="button">Reset saved marks</button></div>` : ''}
         </div>`;
@@ -379,7 +380,7 @@ function render(){
             <h1>Superkids Word Deck</h1>
             <div class="sub">Units 3.1 – 6.2 · Blending words (sound out) &amp; memory words</div>
           </div>
-          <span class="pill gold">⭐ ${gotInBase} / ${base.length} Got it</span>
+          <span class="pill gold">⭐ ${gotInBase} / ${base.length} Got it${S.streak ? ' · 🔥 ' + S.streak : ''}</span>
         </div>
         <div class="lbl">Units</div>
         <div class="chips">
@@ -429,11 +430,21 @@ function render(){
       render();
     });
 
+    const sb = document.getElementById('say-btn'); if(sb && cur) sb.onclick = () => {
+      try {
+        if(!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(cur.word);
+        u.lang = 'en-US'; u.rate = 0.85;
+        window.speechSynthesis.speak(u);
+      } catch(_) {}
+    };
+
     const mark = (ok) => {
       if(!cur) return;
       chime(ok ? 660 : 420);
-      if(ok){ S.mastery.got.add(cur.id); S.mastery.notYet.delete(cur.id); S.sessionGot++; }
-      else { S.mastery.notYet.add(cur.id); S.mastery.got.delete(cur.id); }
+      if(ok){ S.mastery.got.add(cur.id); S.mastery.notYet.delete(cur.id); S.sessionGot++; S.streak = (S.streak || 0) + 1; }
+      else { S.mastery.notYet.add(cur.id); S.mastery.got.delete(cur.id); S.streak = 0; }
       saveMastery(S.mastery);
       if(S.idx + 1 >= S.order.length){ S.done = true; }
       else { S.idx++; S.lit = new Set(); }
