@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#FBF8F1">
 <link rel="manifest" href="./manifest.json">
-<link rel="apple-touch-icon" href="./icon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <title>Home Adjunct Lessons</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap" rel="stylesheet">
@@ -41,7 +41,9 @@ html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-fa
 .btn.sec{background:var(--strip);color:var(--strip-ink);flex:0 0 auto;padding:8px 16px;font-weight:600}
 .btn small{font-size:13px;font-weight:400;opacity:.9;margin-top:2px}
 .sci{margin-top:20px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 20px}
-.sci summary{font-size:18px;font-weight:700;cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between}
+.sci summary{font-size:18px;font-weight:700;cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sci summary::after{content:"▾";font-size:18px;color:var(--muted);transition:transform .15s ease;margin-left:8px}
+.sci[open] summary::after{transform:rotate(180deg)}
 .sci summary::-webkit-details-marker{display:none}
 .sci-body{margin-top:12px;font-size:15px;line-height:1.5;color:var(--muted)}
 .sci-body b{color:var(--ink)}
@@ -52,8 +54,9 @@ html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-fa
 .standby .star{font-size:clamp(64px,16vmin,140px);line-height:1}
 .standby h1{font-family:'Andika',system-ui,sans-serif;font-size:clamp(32px,7vmin,72px);margin:0}
 .standby p{font-size:clamp(18px,3vmin,30px);color:var(--muted);margin:0;max-width:720px}
-.standby .s-foot{position:fixed;bottom:16px;right:16px;display:flex;gap:8px;opacity:.55;z-index:5}
-.standby .s-foot:hover{opacity:1}
+.standby .s-foot,.wdraw .s-foot{position:fixed;bottom:16px;right:16px;display:flex;gap:8px;z-index:5}
+.pill.hold{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none}
+.pill.hold::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:var(--p,0%);background:var(--accent)}
 .wdraw{position:fixed;inset:0;background:var(--card);display:flex}
 .wdraw canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .wpal{position:absolute;left:16px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:12px;z-index:3}
@@ -80,7 +83,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 
 <dialog id="live-dlg">
   <h3>Live 3-Screen Classroom (Phone + iPad + Google TV)</h3>
-  <p>Paste your free Firebase Realtime Database URL (see <code>drive-sync/LIVE-SYNC-SETUP.md</code>) and choose a family room code. Once saved, open the iPad and Google TV links below—they auto-configure themselves.</p>
+  <p>Paste your free Firebase Realtime Database URL (see <a href="https://github.com/johnnypburke-jpg/Home-Lessons/blob/main/drive-sync/LIVE-SYNC-SETUP.md" target="_blank" rel="noopener">LIVE-SYNC-SETUP.md</a>) and choose a family room code. Once saved, open the iPad and Google TV links below—they auto-configure themselves.</p>
   <input id="rtdb-url" class="inp" type="url" placeholder="https://your-project-default-rtdb.firebaseio.com" autocomplete="off">
   <input id="room-code" class="inp" type="text" placeholder="Family room code (e.g. burke-lessons)" autocomplete="off">
   <div class="drow">
@@ -119,7 +122,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 
 <dialog id="dlg">
   <h3>Google Drive Sync &amp; Backups</h3>
-  <p>Paste the Web App URL from your <code>Progress &amp; Checkpoint Tracker</code> Apps Script (see <code>drive-sync/SETUP.md</code>). Every saved mark syncs to your Sheet and backs up JSON to Drive automatically.</p>
+  <p>Paste the Web App URL from your <code>Progress &amp; Checkpoint Tracker</code> Apps Script (see <a href="https://github.com/johnnypburke-jpg/Home-Lessons/blob/main/drive-sync/SETUP.md" target="_blank" rel="noopener">SETUP.md</a>). Every saved mark syncs to your Sheet and backs up JSON to Drive automatically.</p>
   <input id="sync-url" class="inp" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
   <div class="drow">
     <button id="save-url" class="pill" type="button">Save &amp; Test</button>
@@ -276,9 +279,20 @@ function startStandbyFollow(role){
   } catch(e){}
 }
 
+function bindGuardExit(btn, onExit){
+  if(!btn) return;
+  let t = null, start = 0, raf = 0;
+  const tick = () => { const p = Math.min(100, (Date.now() - start) / 10); btn.style.setProperty('--p', p + '%'); if(p < 100) raf = requestAnimationFrame(tick); };
+  const cancel = () => { clearTimeout(t); cancelAnimationFrame(raf); btn.style.setProperty('--p', '0%'); };
+  btn.addEventListener('pointerdown', () => { start = Date.now(); tick(); t = setTimeout(() => { cancel(); onExit(); }, 1000); });
+  ['pointerup','pointerleave','pointercancel'].forEach(ev => btn.addEventListener(ev, cancel));
+  btn.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); onExit(); } });
+  btn.addEventListener('contextmenu', e => e.preventDefault());
+}
+
 function mountStandbyDraw(root, owner){
   const label = owner==='fg'?'First Grade(ish)':owner==='k'?'Kindergarten(ish)':'Three(ish)';
-  root.innerHTML = `<div class="wdraw"><canvas id="wcv"></canvas><div class="wban">${label} · Free draw while you wait ✨</div><div class="wpal" id="wpal"></div><button class="wclr" id="wclr" type="button">Clear</button><div class="s-foot"><button class="pill" id="exit-standby" type="button">Switch Mode</button></div></div>`;
+  root.innerHTML = `<div class="wdraw"><canvas id="wcv"></canvas><div class="wban">${label} · Free draw while you wait ✨</div><div class="wpal" id="wpal"></div><button class="wclr" id="wclr" type="button">Clear</button><div class="s-foot"><button class="pill hold" id="exit-standby" type="button" aria-label="Back to Home. Press and hold to exit Kid Mode">‹ Home · hold</button></div></div>`;
   const cv = document.getElementById('wcv'), ctx = cv.getContext('2d');
   const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#1F2430';
   const cols = [ink,'#2F6FEB','#8E5BD9','#F28C28','#E76FB0','#2E9E5B'];
@@ -297,7 +311,7 @@ function mountStandbyDraw(root, owner){
   cv.addEventListener('pointermove', e => { if(!live||!e.isPrimary)return; const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e]; for(const ev of evs)live.p.push(pt(ev)); redraw(); });
   const end = () => { live=null; }; cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
   document.getElementById('wclr').onclick = () => { strokes=[]; redraw(); };
-  document.getElementById('exit-standby').onclick = () => { localStorage.removeItem(OWNER_KEY); setRole('solo'); };
+  bindGuardExit(document.getElementById('exit-standby'), () => { localStorage.removeItem(OWNER_KEY); setRole('solo'); });
   if ('ResizeObserver' in window) new ResizeObserver(size).observe(cv); else requestAnimationFrame(size);
 }
 
@@ -323,10 +337,10 @@ async function render(){
           : 'Waiting for Dad to start the lesson on his phone…'}</p>
         <div style="font-size:15px;color:var(--ok);font-weight:600">● Connected to room: ${roomCode()}</div>
         <div class="s-foot">
-          <button class="pill" id="exit-standby" type="button">Switch Mode</button>
+          <button class="pill hold" id="exit-standby" type="button" aria-label="Back to Home. Press and hold to exit standby">‹ Home · hold</button>
         </div>
       </div>`;
-    document.getElementById('exit-standby').onclick = () => setRole('solo');
+    bindGuardExit(document.getElementById('exit-standby'), () => { localStorage.removeItem(OWNER_KEY); setRole('solo'); });
     startStandbyFollow(role);
     return;
   }
@@ -353,10 +367,10 @@ async function render(){
       </header>
 
       <div class="rolebar" role="group" aria-label="Device role">
-        <button class="rbtn ${role==='solo'?'on':''}" data-r="solo" type="button">Solo Device</button>
-        <button class="rbtn ${role==='parent'?'on':''}" data-r="parent" type="button">📱 Phone Remote</button>
-        <button class="rbtn ${role==='kid'?'on':''}" data-r="kid" type="button">✏️ Kid iPad</button>
-        <button class="rbtn ${role==='tv'?'on':''}" data-r="tv" type="button">📺 Google TV 4K</button>
+        <button class="rbtn ${role==='solo'?'on':''}" data-r="solo" aria-pressed="${role==='solo'}" type="button">Solo Device</button>
+        <button class="rbtn ${role==='parent'?'on':''}" data-r="parent" aria-pressed="${role==='parent'}" type="button">📱 Phone Remote</button>
+        <button class="rbtn ${role==='kid'?'on':''}" data-r="kid" aria-pressed="${role==='kid'}" type="button">✏️ Kid iPad</button>
+        <button class="rbtn ${role==='tv'?'on':''}" data-r="tv" aria-pressed="${role==='tv'}" type="button">📺 Google TV 4K</button>
       </div>
 
       <main class="grid" id="tracks"></main>
@@ -412,7 +426,7 @@ async function render(){
     b.onclick = () => {
       const r = b.dataset.r;
       if ((r === 'kid' || r === 'tv') && !hasLive()) {
-        setRole(r);
+        liveDlg.dataset.pendingRole = r;
         openLiveDialog();
       } else {
         setRole(r);
@@ -424,11 +438,13 @@ async function render(){
   for (const t of TRACKS) {
     const map = all[t.kid] || {};
     const nums = Object.keys(map).map(k => +k.slice(1)).sort((a,b) => a - b);
+    const doneNums = nums.filter(n => map['L'+n].pos && map['L'+n].pos.id === '_end');
     let nextN = t.defaultNext;
-    if (nums.length) {
-      const lastN = nums[nums.length - 1];
-      const lastPos = map['L'+lastN].pos && map['L'+lastN].pos.id;
-      nextN = (lastPos === '_end' && lastN < 10) ? lastN + 1 : lastN;
+    if (doneNums.length) {
+      const highestDone = doneNums[doneNums.length - 1];
+      nextN = Math.min(10, highestDone + 1);
+    } else if (nums.length) {
+      nextN = nums[0];
     }
     const card = document.createElement('section');
     card.className = 'tcard';
@@ -526,6 +542,7 @@ document.getElementById('save-live').onclick = async () => {
     if (!resp.ok) throw new Error('HTTP ' + resp.status);
     liveMsg.textContent = 'Connected! Copy the iPad and Google TV links below.';
     liveMsg.className = 'msg ok';
+    if (liveDlg.dataset.pendingRole) { localStorage.setItem(ROLE_KEY, liveDlg.dataset.pendingRole); delete liveDlg.dataset.pendingRole; }
     updateShareBox();
     render();
   } catch (e) {
