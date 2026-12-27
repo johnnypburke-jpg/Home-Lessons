@@ -396,6 +396,7 @@ function render(){
         </div>`;
     } else {
       const vis = renderCardVisual(cur, S.rev, S.hideBondPart, true);
+      const canRev = !(cur.kind === 'bond' && !S.hideBondPart);
       const curState = S.mastery.got.has(cur.id) ? 'got' : S.mastery.notYet.has(cur.id) ? 'notyet' : '';
       boardHtml = `
         <div id="tap-board" class="board" style="border-color:${cur.color}">
@@ -412,15 +413,16 @@ function render(){
         <div class="strip">
           <div class="strip-top">
             <b>Parent Strip</b>
-            <span>· Tap card or Show Answer to check</span>
+            <span>· ${canRev ? 'Tap card or Show to check' : 'Both parts visible'}</span>
             <span class="cnt">Card ${S.idx+1} of ${S.order.length}</span>
           </div>
           <div class="sbtn-row">
-            <button id="prev-btn" class="sbtn" type="button" style="flex:0 0 60px" ${S.idx===0?'disabled':''}>←</button>
-            <button id="rev-btn" class="sbtn" type="button">${S.rev?'Hide':'Show'}</button>
+            <button id="prev-btn" class="sbtn" type="button" style="flex:0 0 56px" ${S.idx===0?'disabled':''} aria-label="Previous card">←</button>
+            <button id="say-btn" class="sbtn" type="button" style="flex:0 0 56px" aria-label="Read card aloud">🔊</button>
+            <button id="rev-btn" class="sbtn" type="button" ${canRev?'':'disabled'}>${canRev ? (S.rev?'Hide':'Show') : 'Shown'}</button>
             <button id="notyet-btn" class="sbtn mark ${curState==='notyet'?'sel':''}" type="button">Not yet</button>
             <button id="got-btn" class="sbtn mark ${curState==='got'?'sel':''}" type="button">Got it</button>
-            <button id="next-btn" class="sbtn pri" type="button" style="flex:0 0 60px" ${S.idx>=S.order.length-1?'disabled':''}>→</button>
+            <button id="next-btn" class="sbtn pri" type="button" style="flex:0 0 56px" ${S.idx>=S.order.length-1?'disabled':''} aria-label="Next card">→</button>
           </div>
           ${(S.mastery.got.size || S.mastery.notYet.size) ? `<div style="display:flex"><button id="reset-m" class="reset-link" type="button">Reset saved marks</button></div>` : ''}
         </div>`;
@@ -488,7 +490,7 @@ function render(){
             <h1>Singapore Math Deck</h1>
             <div class="sub">Number bonds, ten-frames, 5-and-some-more, make-10 bridges &amp; tens/ones</div>
           </div>
-          <span class="pill gold">⭐ ${gotInBase} / ${base.length} Got it</span>
+          <span class="pill gold">⭐ ${gotInBase} / ${base.length} Got it${S.streak ? ' · 🔥 ' + S.streak : ''}</span>
         </div>
         <div class="lbl">Decks</div>
         <div class="chips">
@@ -519,15 +521,26 @@ function render(){
     const ag = document.getElementById('again-btn'); if(ag) ag.onclick = () => { rebuildOrder(S.shuffled); render(); };
     const rm = document.getElementById('rev-missed'); if(rm) rm.onclick = () => { S.onlyNotYet = true; rebuildOrder(); render(); };
 
-    const toggleRev = () => { chime(580); S.rev = !S.rev; render(); };
+    const toggleRev = () => { if(cur && cur.kind==='bond' && !S.hideBondPart) return; chime(580); S.rev = !S.rev; render(); };
     const tb = document.getElementById('tap-board'); if(tb) tb.onclick = toggleRev;
     const rb = document.getElementById('rev-btn'); if(rb) rb.onclick = toggleRev;
+    const sb = document.getElementById('say-btn'); if(sb && cur) sb.onclick = () => {
+      try {
+        if(!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const v = renderCardVisual(cur, S.rev, S.hideBondPart, true);
+        const msg = (v.eq || '').replace(/\+/g, ' plus ').replace(/=/g, ' equals ').replace(/___/g, ' what ');
+        const u = new SpeechSynthesisUtterance(msg + '. ' + v.cue);
+        u.lang = 'en-US'; u.rate = 0.9;
+        window.speechSynthesis.speak(u);
+      } catch(_) {}
+    };
 
     const mark = (ok) => {
       if(!cur) return;
       chime(ok ? 660 : 420);
-      if(ok){ S.mastery.got.add(cur.id); S.mastery.notYet.delete(cur.id); S.sessionGot++; }
-      else { S.mastery.notYet.add(cur.id); S.mastery.got.delete(cur.id); }
+      if(ok){ S.mastery.got.add(cur.id); S.mastery.notYet.delete(cur.id); S.sessionGot++; S.streak = (S.streak || 0) + 1; }
+      else { S.mastery.notYet.add(cur.id); S.mastery.got.delete(cur.id); S.streak = 0; }
       saveMastery(S.mastery);
       if(S.idx + 1 >= S.order.length){ S.done = true; }
       else { S.idx++; S.rev = false; }
