@@ -1077,7 +1077,7 @@ function drawLesson(){
     const a=answer(sc,it);if(a){const row=el('div',{class:'arow'});const on=e=>{if(e)e.preventDefault();row.classList.add('on')},off=()=>row.classList.remove('on');row.append(el('button',{class:'peek','aria-label':'Hold to see the answer',onpointerdown:on,onpointerup:off,onpointercancel:off,onpointerleave:off,oncontextmenu:e=>e.preventDefault(),onkeydown:e=>{if(e.key===' '||e.key==='Enter')on()},onkeyup:off},'Peek'),el('p',{class:'ans'},a));ans=row}}
   const stopBtn=!first&&!last?el('button',{class:'tog',onclick:()=>{ST[n].recs._paused=Date.now();persist(n);nav('l'+n+'-results')}},'End early'):null;
   const tog=ROLE==='parent'?null:el('button',{class:'tog',onclick:()=>{collapsed=!collapsed;LS.set('collapsed',collapsed);drawLesson()}},collapsed?'Show cues':'Hide cues');
-  head.append(stopBtn,tog);
+  if(stopBtn)head.append(stopBtn);if(tog)head.append(tog);
   let scribe=null,echo=null,quickRow=null;
   if(sc.kind==='draw'&&sc.scribe){const R=ST[n].recs;scribe=el('input',{class:'scribe',type:'text',placeholder:'Type the sentence your child says',value:R['n:'+sc.id]||'',autocomplete:'off',oninput:e=>{const RR=ST[n].recs;RR['n:'+sc.id]=e.target.value;RR._t=Date.now();persist(n);const o=document.getElementById('scribe-out');if(o)o.textContent=e.target.value;pushLive()}})}
   if(sc.kind==='ladder')echo=el('button',{class:'tog',style:'align-self:flex-start','aria-pressed':ui.scr.echo?'true':'false',onclick:()=>{ui.scr.echo=!ui.scr.echo;ui.it.k=null;drawLesson();pushLive()}},ui.scr.echo?'Echo is on':'Echo: off');
