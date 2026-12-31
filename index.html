@@ -147,7 +147,8 @@ const TRACKS = [
   { kid:'k',  dir:'kindergarten', name:'Kindergarten(ish)', sub:'Middle · 15 min · Sounds, Math, Hands', icon:'🌱', defaultNext:4 },
   { kid:'y',  dir:'three', name:'Three(ish)', sub:'Youngest · 10–12 min · Talk, Numbers, Hands', icon:'🧸', defaultNext:3 }
 ];
-const TRACK_DIRS = { fg:'first-grade', k:'kindergarten', y:'three' };
+const TRACK_DIRS = { fg:'first-grade', k:'kindergarten', y:'three', sk:'superkids', sm:'singapore-math' };
+const ADJUNCT_TRACKS = new Set(['sk', 'sm']);
 const SCIENCE = {
   11: { m:'Nov 2026', u:'The human body', mid:'Bones, heart, lungs, brain', wk:'Trace body outlines on butcher paper; draw and label organs' },
   12: { m:'Dec 2026', u:'Light and shadow, winter sky', mid:'Day vs. night, moon phases, early winter dark', wk:'Flashlight shadow puppets; 2-week shared moon observation log' },
@@ -256,10 +257,11 @@ function startStandbyFollow(role){
   const owner = role === 'kid' ? getOwner() : '';
   const url = rtdbUrl() + '/rooms/' + encodeURIComponent(roomCode()) + '/live.json';
   const jump = (d) => {
-    if (d && d.track && TRACK_DIRS[d.track] && d.lesson) {
-      if (owner && d.track !== owner) return; // Wait in Free Draw until this child's track is active
+    if (d && d.track && TRACK_DIRS[d.track] && (ADJUNCT_TRACKS.has(d.track) || d.lesson)) {
+      if (owner && !ADJUNCT_TRACKS.has(d.track) && d.track !== owner) return; // Wait in Free Draw until this child's track is active
       const forQS = owner ? '&for=' + owner : '';
-      location.href = './apps/' + TRACK_DIRS[d.track] + '/index.html?role=' + role + forQS + '#l' + d.lesson + '-go';
+      const hash = ADJUNCT_TRACKS.has(d.track) ? '#practice' : ('#l' + d.lesson + '-go');
+      location.href = './apps/' + TRACK_DIRS[d.track] + '/index.html?role=' + role + forQS + hash;
     }
   };
   const pollOnce = () => fetch(url, { cache:'no-store' }).then(r=>r.json()).then(jump).catch(()=>{});
@@ -385,7 +387,7 @@ async function render(){
             </div>
           </div>
           <div class="btns">
-            <a class="btn pri" href="./apps/superkids/index.html">Practice Cards<small>Tap-to-blend dots &amp; mastery</small></a>
+            <a class="btn pri" href="./apps/superkids/index.html${roleQS}">Practice Cards<small>${role==='parent'?'Controls iPad &amp; TV live':'Tap-to-blend dots &amp; mastery'}</small></a>
             <a class="btn sec" href="./apps/superkids/index.html#print">Print Cardstock<small>8-up, 9-up &amp; Avery</small></a>
           </div>
         </section>
@@ -399,7 +401,7 @@ async function render(){
             </div>
           </div>
           <div class="btns">
-            <a class="btn pri" href="./apps/singapore-math/index.html">Practice Cards<small>Visual bonds &amp; ten-frames</small></a>
+            <a class="btn pri" href="./apps/singapore-math/index.html${roleQS}">Practice Cards<small>${role==='parent'?'Controls iPad &amp; TV live':'Visual bonds &amp; ten-frames'}</small></a>
             <a class="btn sec" href="./apps/singapore-math/index.html#print">Print Cardstock<small>8-up, 9-up &amp; Avery</small></a>
           </div>
         </section>

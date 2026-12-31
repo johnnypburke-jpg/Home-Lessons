@@ -273,7 +273,8 @@ const RTDB_URL_KEY='hl2-rtdb-url';
 const ROOM_KEY='hl2-room-code';
 const ROLE_KEY='hl2-device-role';
 const OWNER_KEY='hl2-kid-owner';
-const TRACK_DIRS={fg:'first-grade',k:'kindergarten',y:'three'};
+const TRACK_DIRS={fg:'first-grade',k:'kindergarten',y:'three',sk:'superkids',sm:'singapore-math'};
+const ADJUNCT_TRACKS=new Set(['sk','sm']);
 const CLIENT_ID='c-'+Math.random().toString(36).slice(2,9);
 
 // Parse URL query params for role / rtdb / room / for so shareable links auto-configure iPad & Google TV
@@ -571,18 +572,19 @@ function applyRemoteState(data){
   if(data.by===CLIENT_ID)return;
 
   // Per-child tablet mode: if this tablet belongs to a specific child and another child's track is active, show Free Draw
-  if(ROLE==='kid'&&KID_OWNER&&data.track&&data.track!==KID_OWNER){
+  if(ROLE==='kid'&&KID_OWNER&&data.track&&!ADJUNCT_TRACKS.has(data.track)&&data.track!==KID_OWNER){
     showWaitDraw();
     return;
   }
-  if(ROLE==='kid'&&KID_OWNER&&data.track===KID_OWNER){
+  if(ROLE==='kid'&&KID_OWNER&&(data.track===KID_OWNER||ADJUNCT_TRACKS.has(data.track))){
     hideWaitDraw();
   }
 
   // Auto-switch tracks on iPad & Google TV when parent switches tracks on Phone
   if((ROLE==='kid'||ROLE==='tv')&&data.track&&data.track!==D.kid&&TRACK_DIRS[data.track]){
     const forQS=(ROLE==='kid'&&KID_OWNER)?'&for='+KID_OWNER:'';
-    location.href='../'+TRACK_DIRS[data.track]+'/index.html?role='+ROLE+forQS+'#l'+(data.lesson||1)+'-go';
+    const hash=ADJUNCT_TRACKS.has(data.track)?'#practice':('#l'+(data.lesson||1)+'-go');
+    location.href='../'+TRACK_DIRS[data.track]+'/index.html?role='+ROLE+forQS+hash;
     return;
   }
 
@@ -1058,7 +1060,7 @@ function topBar(n,here){
   const t=[['lessons','All lessons']];if(n)t.push(['l'+n,'Have ready'],['l'+n+'-go','Lesson'],['l'+n+'-results','Results']);
   const tabs=el('div',{class:'tabs'},t.map(([h,lab])=>el('button',{class:'tab'+(here===h?' on':''),'aria-pressed':here===h?'true':'false',onclick:()=>nav(h)},lab)));
   const trackSw=ROLE==='parent'?el('div',{class:'track-sw'},
-    [['fg','FG'],['k','K'],['y','3']].map(([k,lab])=>el('a',{class:k===D.kid?'on':null,href:'../'+TRACK_DIRS[k]+'/index.html?role=parent'},lab))
+    [['fg','FG'],['k','K'],['y','3'],['sk','SK'],['sm','SM']].map(([k,lab])=>el('a',{class:k===D.kid?'on':null,href:'../'+TRACK_DIRS[k]+'/index.html?role=parent'},lab))
   ):null;
   const livePill=ROLE!=='solo'?el('span',{id:'live-pill',class:'role-pill '+(liveStatus==='ok'?'live':'off')},liveStatus==='ok'?'Live: '+ROLE:'Live: '+liveStatus):null;
   return el('header',{class:'top'},home,title,trackSw,tabs,livePill,el('span',{class:'savest'+(dbState==='ok'?' ok':(dbState==='err'||dbState==='queued'?' warn':'')),id:'savest'},DBL[dbState]||DBL.local))}

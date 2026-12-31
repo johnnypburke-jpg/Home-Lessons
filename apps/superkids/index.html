@@ -104,6 +104,25 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .prev-ch{display:inline-flex;flex-direction:column;align-items:center}
 .prev-dot{width:6px;height:6px;border-radius:50%;margin-top:3px}
 
+/* 3-role live classroom modes: parent (phone), kid (iPad), tv (Google TV 4K) */
+.role-pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:5px 11px;border-radius:10px;background:var(--strip);color:#E2E8F0}
+.role-pill.live::before{content:'';width:8px;height:8px;border-radius:50%;background:#2E9E5B;display:inline-block}
+.role-pill.off::before{content:'';width:8px;height:8px;border-radius:50%;background:#E8B21A;display:inline-block}
+.track-sw{display:flex;gap:4px;align-items:center}
+.track-sw a{font-size:13px;font-weight:700;padding:6px 10px;border-radius:10px;background:var(--card);border:1.5px solid var(--line);color:var(--ink);text-decoration:none}
+.track-sw a.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.live-badge{position:fixed;bottom:14px;right:16px;padding:6px 12px;border-radius:999px;background:rgba(15,23,42,.82);color:#E2E8F0;font-size:13px;font-weight:700;z-index:20;pointer-events:none}
+.live-badge.ok{background:rgba(22,101,52,.88);color:#ECFDF5}
+body.role-tv .wrap,body.role-kid .wrap{max-width:none;padding:0;height:100dvh;display:flex;flex-direction:column}
+body.role-tv .top,body.role-kid .top,body.role-tv .filter-card,body.role-kid .filter-card,body.role-tv .mini-bar,body.role-kid .mini-bar,body.role-tv .strip,body.role-kid .strip{display:none!important}
+body.role-tv .practice-card,body.role-kid .practice-card{flex:1;display:flex;flex-direction:column;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+body.role-tv .board,body.role-kid .board{flex:1;min-height:0;border:0;border-radius:0;padding:28px 36px}
+body.role-tv .board{pointer-events:none}
+body.role-tv .word-plain,body.role-tv .chunk-txt{font-size:clamp(112px,18vw,220px)!important}
+body.role-tv .chunk-dot{width:28px!important;height:28px!important;margin-top:18px!important}
+body.role-tv .board-cue{font-size:28px!important}
+body.role-tv .badge{font-size:22px!important;padding:8px 18px!important}
+
 /* Print-only exact US Letter sheets */
 .print-only{display:none}
 @page{size:letter portrait;margin:0}
@@ -126,6 +145,48 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 <body>
 <div id="root"></div>
 <script>
+const MY_TRACK = 'sk';
+const RTDB_URL_KEY = 'hl2-rtdb-url';
+const ROOM_KEY = 'hl2-room-code';
+const ROLE_KEY = 'hl2-device-role';
+const OWNER_KEY = 'hl2-kid-owner';
+const TRACK_DIRS = { fg:'first-grade', k:'kindergarten', y:'three', sk:'superkids', sm:'singapore-math' };
+const ADJUNCT_TRACKS = new Set(['sk', 'sm']);
+const CLIENT_ID = 'sk-' + Math.random().toString(36).slice(2, 9);
+const QP = new URLSearchParams(location.search);
+if (QP.get('rtdb')) { try { localStorage.setItem(RTDB_URL_KEY, QP.get('rtdb').trim().replace(/\/+$/, '')); } catch(_) {} }
+if (QP.get('room')) { try { localStorage.setItem(ROOM_KEY, QP.get('room').trim().replace(/[^a-zA-Z0-9_-]/g, '')); } catch(_) {} }
+const ROLE = (() => {
+  const r = (QP.get('role') || '').toLowerCase();
+  if (['parent','kid','tv','solo'].includes(r)) { try { localStorage.setItem(ROLE_KEY, r); } catch(_) {} return r; }
+  try { const s = localStorage.getItem(ROLE_KEY); if (['parent','kid','tv','solo'].includes(s)) return s; } catch(_) {}
+  return 'solo';
+})();
+const KID_OWNER = (() => {
+  const f = (QP.get('for') || '').toLowerCase();
+  if (['fg','k','y'].includes(f)) { try { localStorage.setItem(OWNER_KEY, f); } catch(_) {} return f; }
+  try { const s = localStorage.getItem(OWNER_KEY); if (['fg','k','y'].includes(s)) return s; } catch(_) {}
+  return '';
+})();
+document.body.classList.add('role-' + ROLE);
+function roleQS(){ return ROLE === 'solo' ? '' : '?role=' + ROLE; }
+function rtdbUrl(){ try { return (localStorage.getItem(RTDB_URL_KEY) || '').trim().replace(/\/+$/, ''); } catch(_) { return ''; } }
+function roomCode(){ try { return (localStorage.getItem(ROOM_KEY) || '').trim(); } catch(_) { return ''; } }
+function liveEnabled(){ return ROLE !== 'solo' && !!rtdbUrl() && !!roomCode(); }
+function liveEndpoint(){ return rtdbUrl() + '/rooms/' + encodeURIComponent(roomCode()) + '/live.json'; }
+let liveStatus = 'off', liveES = null, livePoll = null, liveTimer = null, applyingRemote = false;
+function setLiveStatus(st, msg){
+  liveStatus = st;
+  const p = document.getElementById('live-pill');
+  if (p) { p.textContent = msg || (st === 'ok' ? 'Live: ' + ROLE : 'Live: ' + st); p.className = 'role-pill ' + (st === 'ok' ? 'live' : 'off'); }
+  if (ROLE === 'kid' || ROLE === 'tv') {
+    let b = document.getElementById('live-badge');
+    if (!b) { b = document.createElement('div'); b.id = 'live-badge'; document.body.append(b); }
+    b.className = 'live-badge' + (st === 'ok' ? ' ok' : '');
+    b.textContent = st === 'ok' ? (ROLE === 'tv' ? 'TV 4K · Synced' : 'iPad · Synced') : (msg || 'Connecting to room…');
+  }
+}
+
 const UNITS = [
   { id:'u3-1', unit:'3.1', focus:'c, a, t, m, s', blending:['at','cat','mat','sat'], memory:['a'], names:['Tamika','Sal','Adam','Cass','Mya'] },
   { id:'u3-2', unit:'3.2', focus:'o', blending:['tot','cot','mom','moss','toss'], memory:['to'], names:['Oliver'] },
@@ -317,7 +378,7 @@ function render(){
     }
 
     mainHtml = `
-      <div class="card">
+      <div class="card practice-card">
         <div class="mini-bar">
           <button id="shuf-btn" class="chip ${S.shuffled?'on':''}" type="button">🔀 Shuffle</button>
           <button id="dots-btn" class="chip ${S.dots?'on':''}" type="button">Blend Dots: ${S.dots?'On':'Off'}</button>
@@ -367,14 +428,16 @@ function render(){
   document.getElementById('root').innerHTML = `
     <div class="wrap no-print">
       <div class="top">
-        <a class="home-link" href="../../index.html">← Home</a>
+        <a class="home-link" href="../../index.html${roleQS()}">← Home</a>
+        ${ROLE==='parent' ? `<div class="track-sw">${[['fg','FG'],['k','K'],['y','3'],['sk','SK'],['sm','SM']].map(([k,lab])=>`<a class="${k===MY_TRACK?'on':''}" href="../${TRACK_DIRS[k]}/index.html?role=parent">${lab}</a>`).join('')}</div>` : ''}
         <div class="tabs">
+          ${ROLE!=='solo' ? `<span id="live-pill" class="role-pill ${liveStatus==='ok'?'live':'off'}">${liveStatus==='ok'?'Live: '+ROLE:'Live: '+liveStatus}</span>` : ''}
           <button id="tab-p" class="pill ${S.tab==='practice'?'on':''}" type="button">🃏 Practice Cards</button>
           <button id="tab-pr" class="pill ${S.tab==='print'?'on':''}" type="button">🖨️ Print Cardstock</button>
         </div>
       </div>
 
-      <div class="card">
+      <div class="card filter-card">
         <div class="head-row">
           <div>
             <h1>Superkids Word Deck</h1>
@@ -462,10 +525,92 @@ function render(){
     document.getElementById('p-dots').onclick = () => { S.pDots = !S.pDots; render(); };
     document.getElementById('do-print').onclick = () => window.print();
   }
+  if (!applyingRemote) pushLive();
 }
 
+function pushLive(){
+  if (!liveEnabled() || ROLE === 'tv' || S.tab !== 'practice') return;
+  const cur = S.order[S.idx] || null;
+  const payload = {
+    track: MY_TRACK,
+    lesson: 1,
+    card: cur,
+    idx: S.idx,
+    total: S.order.length,
+    done: S.done,
+    sessionGot: S.sessionGot,
+    dots: S.dots,
+    lit: [...S.lit],
+    by: CLIENT_ID,
+    updatedAt: Date.now()
+  };
+  const method = ROLE === 'parent' ? 'PUT' : 'PATCH';
+  const body = ROLE === 'parent' ? payload : { lit: payload.lit, by: CLIENT_ID, updatedAt: payload.updatedAt };
+  fetch(liveEndpoint(), { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {});
+}
+
+function applyRemoteState(data){
+  if (!data || typeof data !== 'object') return;
+  if (data.by === CLIENT_ID) return;
+  if ((ROLE === 'kid' || ROLE === 'tv') && data.track && data.track !== MY_TRACK && TRACK_DIRS[data.track]) {
+    const forQS = (ROLE === 'kid' && KID_OWNER) ? '&for=' + KID_OWNER : '';
+    const hash = ADJUNCT_TRACKS.has(data.track) ? '#practice' : ('#l' + (data.lesson || 1) + '-go');
+    location.href = '../' + TRACK_DIRS[data.track] + '/index.html?role=' + ROLE + forQS + hash;
+    return;
+  }
+  if (data.track !== MY_TRACK) return;
+  applyingRemote = true;
+  if (ROLE === 'parent') {
+    if (Array.isArray(data.lit)) { S.lit = new Set(data.lit); render(); }
+    applyingRemote = false;
+    return;
+  }
+  S.tab = 'practice';
+  if (typeof data.dots === 'boolean') S.dots = data.dots;
+  if (Array.isArray(data.lit)) S.lit = new Set(data.lit);
+  S.done = !!data.done;
+  S.sessionGot = data.sessionGot || 0;
+  if (data.card) {
+    const total = Math.max(1, data.total || 1);
+    const idx = Math.min(Math.max(0, data.idx || 0), total - 1);
+    S.order = Array.from({ length: total }, (_, i) => i === idx ? data.card : null);
+    S.idx = idx;
+  } else if (data.done) {
+    S.order = Array.from({ length: Math.max(1, data.total || 1) }, () => ALL_CARDS[0]);
+  }
+  render();
+  applyingRemote = false;
+}
+
+function startLiveSync(){
+  if (!liveEnabled()) return;
+  setLiveStatus('connecting');
+  const url = liveEndpoint();
+  const pollOnce = () => fetch(url, { cache: 'no-store' }).then(r => r.json()).then(d => { setLiveStatus('ok'); applyRemoteState(d); }).catch(() => {});
+  if (ROLE === 'kid' || ROLE === 'tv') pollOnce();
+  if (livePoll) clearInterval(livePoll);
+  livePoll = setInterval(() => { if (document.visibilityState === 'visible') pollOnce(); }, 2500);
+  try {
+    if (liveES) { try { liveES.close(); } catch(_) {} }
+    const es = new EventSource(url);
+    liveES = es;
+    es.onopen = () => setLiveStatus('ok');
+    es.addEventListener('put', e => { setLiveStatus('ok'); try { const m = JSON.parse(e.data); if (m.path === '/') applyRemoteState(m.data); } catch(_) {} });
+    es.addEventListener('patch', e => { setLiveStatus('ok'); try { const m = JSON.parse(e.data); applyRemoteState(m.data); } catch(_) {} });
+    es.onerror = () => {
+      setLiveStatus('off', 'Reconnecting…');
+      try { es.close(); } catch(_) {}
+      if (liveES === es) liveES = null;
+      pollOnce();
+      if (!liveTimer) liveTimer = setTimeout(() => { liveTimer = null; startLiveSync(); }, 3500);
+    };
+  } catch(_) {}
+}
+
+if (ROLE === 'tv' || ROLE === 'kid') S.tab = 'practice';
 rebuildPracticeOrder();
 render();
+startLiveSync();
 </script>
 </body>
 </html>
