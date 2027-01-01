@@ -1,4 +1,4 @@
-const CACHE = 'hl2-pwa-v8';
+const CACHE = 'hl2-pwa-v9';
 const ASSETS = [
   './',
   './index.html',
