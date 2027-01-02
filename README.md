@@ -10,11 +10,14 @@ Unified offline-first iPad PWA for all three tracks (**First Grade(ish)**, **Kin
 - `drive-sync/LIVE-SYNC-SETUP.md` — 2-minute Firebase RTDB setup for 3-screen live control (`?role=parent` on Phone, `?role=kid` on iPad, `?role=tv` on Google TV 4K)
 - `curriculum/` & `progress/` — Source-of-truth v2 plans, decisions log, and exported results
 
-## Hosting on GitHub Pages (free HTTPS for iPad PWA)
-1. Push `learning-projects/` to a GitHub repo (either its own repo or as the Pages source folder).
-2. In GitHub: **Settings → Pages → Deploy from a branch** (`main`, root or `/docs`).
-3. Open the `https://<user>.github.io/<repo>/` URL in iPad Safari → **Share → Add to Home Screen**.
-4. Follow `drive-sync/SETUP.md` (3 min) to connect live Google Sheet + Drive backup sync.
+## Hosting on Cloudflare Workers (private repo, free HTTPS for iPad PWA)
+The site is served by a Cloudflare Worker named `home-lessons` at `https://home-lessons.johnny-p-burke.workers.dev`, so this repo can stay private.
+- `wrangler.jsonc` serves the repo root as static files. `.assetsignore` keeps `AGENTS.md`, `curriculum/`, `progress/`, `drive-sync/` and other notes off the web.
+- `_headers` and `robots.txt` ask search engines not to index the site.
+- Connect the repo in **Cloudflare → Workers & Pages → Create → Import a repository** (deploy command `npx wrangler deploy`) so every push to `main` deploys.
+- Manual deploy: `npm install` then `npm run deploy`.
+
+Saved progress lives in each device's browser storage for the site's address. After moving from the old GitHub Pages address, use **Export JSON** on the old site and **Import JSON** on the new one on each iPad, and re-enter the Drive Sync and Live Room settings.
 
 ## Local testing
 Serve the folder over localhost (required for Service Worker + clean origin storage):

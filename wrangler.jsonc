@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "home-lessons",
+  "compatibility_date": "2026-12-28",
+  // The site is the repo root, same layout GitHub Pages used.
+  // .assetsignore keeps notes, curriculum, progress and setup files off the web.
+  "assets": {
+    "directory": "."
+  }
+}

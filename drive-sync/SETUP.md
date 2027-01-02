@@ -14,7 +14,7 @@ This wires the iPad PWA directly to your **Home Adjunct Curriculum — Progress 
 6. Click **Deploy**, authorize permissions once, and copy the **Web app URL** (`https://script.google.com/macros/s/.../exec`).
 
 ## 2. Connect the iPad PWA (once)
-1. Open the hosted PWA on your iPad (`https://<your-github-username>.github.io/<repo>/`).
+1. Open the hosted PWA on your iPad (`https://home-lessons.johnny-p-burke.workers.dev/`).
 2. Tap **Share → Add to Home Screen** in Safari for full-screen offline mode.
 3. Tap **Connect Drive Sync** in the top right, paste the Web App URL, and tap **Save & Test**.
 4. Tap **Sync All to Drive** once to push the pre-loaded Dec 18 results into your Sheet and Drive backup folder.

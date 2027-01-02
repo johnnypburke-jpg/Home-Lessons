@@ -22,7 +22,7 @@ Syncs your **Phone** (private controller), **Kid's iPad** (full-screen touch sta
 4. Copy your database URL from the **Data** tab (looks like `https://home-lessons-default-rtdb.firebaseio.com`).
 
 ## 2. Configure Once on Your Phone
-1. Open `https://johnnypburke-jpg.github.io/Home-Lessons/` on your phone.
+1. Open `https://home-lessons.johnny-p-burke.workers.dev/` on your phone.
 2. Tap **Setup Live Room**, paste your Firebase RTDB URL and your secret room code, and tap **Save & Test**.
 3. Tap **📱 Phone Remote** in the role bar (and **Add to Home Screen** on your phone so it opens straight into controller mode).
 

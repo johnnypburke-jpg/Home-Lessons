@@ -1,0 +1,16 @@
+# Served: index.html, manifest.json, sw.js, icons, apps/. Everything below stays private.
+.git
+.github
+.agents
+.wrangler
+node_modules
+AGENTS.md
+README.md
+curriculum
+progress
+drive-sync
+package.json
+package-lock.json
+wrangler.jsonc
+.gitignore
+.assetsignore
